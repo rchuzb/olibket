@@ -10,33 +10,102 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DispetcherRouteImport } from './routes/dispetcher'
+import { Route as HaydovchiRouteImport } from './routes/haydovchi'
+import { Route as HisobRouteImport } from './routes/hisob'
+import { Route as UyRouteImport } from './routes/uy'
+import { Route as ApiPublicDemoSetupRouteImport } from './routes/api/public/demo-setup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DispetcherRoute = DispetcherRouteImport.update({
+  id: '/dispetcher',
+  path: '/dispetcher',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HaydovchiRoute = HaydovchiRouteImport.update({
+  id: '/haydovchi',
+  path: '/haydovchi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HisobRoute = HisobRouteImport.update({
+  id: '/hisob',
+  path: '/hisob',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UyRoute = UyRouteImport.update({
+  id: '/uy',
+  path: '/uy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicDemoSetupRoute = ApiPublicDemoSetupRouteImport.update({
+  id: '/api/public/demo-setup',
+  path: '/api/public/demo-setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dispetcher': typeof DispetcherRoute
+  '/haydovchi': typeof HaydovchiRoute
+  '/hisob': typeof HisobRoute
+  '/uy': typeof UyRoute
+  '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dispetcher': typeof DispetcherRoute
+  '/haydovchi': typeof HaydovchiRoute
+  '/hisob': typeof HisobRoute
+  '/uy': typeof UyRoute
+  '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dispetcher': typeof DispetcherRoute
+  '/haydovchi': typeof HaydovchiRoute
+  '/hisob': typeof HisobRoute
+  '/uy': typeof UyRoute
+  '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/dispetcher'
+    | '/haydovchi'
+    | '/hisob'
+    | '/uy'
+    | '/api/public/demo-setup'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/dispetcher'
+    | '/haydovchi'
+    | '/hisob'
+    | '/uy'
+    | '/api/public/demo-setup'
+  id:
+    | '__root__'
+    | '/'
+    | '/dispetcher'
+    | '/haydovchi'
+    | '/hisob'
+    | '/uy'
+    | '/api/public/demo-setup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DispetcherRoute: typeof DispetcherRoute
+  HaydovchiRoute: typeof HaydovchiRoute
+  HisobRoute: typeof HisobRoute
+  UyRoute: typeof UyRoute
+  ApiPublicDemoSetupRoute: typeof ApiPublicDemoSetupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +117,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dispetcher': {
+      id: '/dispetcher'
+      path: '/dispetcher'
+      fullPath: '/dispetcher'
+      preLoaderRoute: typeof DispetcherRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/haydovchi': {
+      id: '/haydovchi'
+      path: '/haydovchi'
+      fullPath: '/haydovchi'
+      preLoaderRoute: typeof HaydovchiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hisob': {
+      id: '/hisob'
+      path: '/hisob'
+      fullPath: '/hisob'
+      preLoaderRoute: typeof HisobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uy': {
+      id: '/uy'
+      path: '/uy'
+      fullPath: '/uy'
+      preLoaderRoute: typeof UyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/demo-setup': {
+      id: '/api/public/demo-setup'
+      path: '/api/public/demo-setup'
+      fullPath: '/api/public/demo-setup'
+      preLoaderRoute: typeof ApiPublicDemoSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DispetcherRoute: DispetcherRoute,
+  HaydovchiRoute: HaydovchiRoute,
+  HisobRoute: HisobRoute,
+  UyRoute: UyRoute,
+  ApiPublicDemoSetupRoute: ApiPublicDemoSetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

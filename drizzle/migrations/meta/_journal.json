@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795782120506,
+      "tag": "0000_olibket_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795782250381,
+      "tag": "0001_olibket_actions",
+      "breakpoints": true
+    }
+  ]
+}
