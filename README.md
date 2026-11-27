@@ -1,29 +1,17 @@
-# Welcome to your Lovable project
+# OlibKet — Toza ko‘cha. Aniq xizmat.
 
-This project was built with [Lovable](https://lovable.dev).
+Waste collection coordination MVP (households, dispatchers, drivers). UI in Uzbek Latin.
 
-## Build with Lovable
+## Demo access (synthetic data only)
+Password for all: `OlibKet-demo-2026`
+- Dispatcher: dispetcher@olibket.demo
+- Driver: haydovchi@olibket.demo
+- Households: uy1@olibket.demo … uy10@olibket.demo (house 7 triggers the threshold live)
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Accounts are created once by `POST /api/public/demo-setup`, which refuses to run after a dispatcher exists.
+Guided demo: `/yoriqnoma`.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+## Feature status
+**Working:** sign-in with roles, row-level security, waste requests (duplicate-protected, withdrawable), realtime street demand (70% threshold, distinct households), rule-based recommendations, route scheduling with validation/idempotency, in-app notifications, driver outcomes, vehicle breakdown + rescheduling, route completion with carry-forward, household confirm/dispute, 72h no-response expiry (applied on dashboard load), dispute management, audit log, operational reports, map (OpenStreetMap) with list fallback.
+**Simulated:** demo billing and payments (no real money), demo controls (reset, house-7 signal, 72h shift, overdue case).
+**Requires external integration:** Telegram delivery (not configured — shows “Telegram ulanmagan”), real payment gateway, official billing.

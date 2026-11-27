@@ -57,7 +57,7 @@ function Dispatcher() {
   });
   const demand = useQuery({
     queryKey: ["demand"],
-    queryFn: async () => { const { data, error } = await supabase.rpc("street_demand"); if (error) throw error; return data as StreetDemandRow[] & { latitude: number | null }[]; },
+    queryFn: async () => { const { data, error } = await supabase.rpc("street_demand"); if (error) throw error; return data as StreetDemandRow[]; },
   });
   const houses = useQuery({
     queryKey: ["disp-houses"],

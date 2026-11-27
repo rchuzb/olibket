@@ -7,6 +7,7 @@ export type StreetDemandRow = {
   demand_threshold_percent: number;
   maximum_wait_days: number;
   oldest_open_at: string | null;
+  request_count?: number;
   next_route_id: string | null;
   next_route_status: string | null;
   next_route_start: string | null;

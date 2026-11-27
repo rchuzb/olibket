@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All mutations go through SECURITY DEFINER Postgres functions (rpc); tables grant only SELECT to authenticated. Why: server-side validation of transitions and permissions in one place.
+- Roles live in public.user_roles (household/driver/dispatcher), checked with has_role(). Why: avoid privilege escalation.
+- Recommendation and status rules live in src/lib/demand.ts and StatusBadge deriveStatus, with tests in src/test. Why: transparent, testable rules.
+- Demo controls only touch streets.is_demo records. Why: never manipulate real data.
