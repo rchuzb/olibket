@@ -98,3 +98,13 @@ export function friendlyWindow(start: string, end: string, now: Date = new Date(
 export function compareHouse(streetA: string, houseA: string, streetB: string, houseB: string): number {
   return streetA.localeCompare(streetB, "uz") || houseA.localeCompare(houseB, "uz", { numeric: true });
 }
+
+/** Plain relative age such as "40 daqiqa oldin", "3 soat oldin", "2 kun oldin". */
+export function fmtAgo(iso: string, now = Date.now()): string {
+  const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (m < 1) return "hozirgina";
+  if (m < 60) return `${m} daqiqa oldin`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} soat oldin`;
+  return `${Math.floor(h / 24)} kun oldin`;
+}

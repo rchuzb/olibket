@@ -19,3 +19,11 @@ Open (needs decisions/integrations): organization (multi-tenant) isolation, staf
 - [x] Map pixel clustering, same-spot list, natural house sorting
 - [x] Single dispatcher navigation
 - [ ] End-to-end save of street addition and full connected sequence on isolated test data (not run, to avoid changing shared demo records)
+
+## Round 5 (dispatcher and driver simplification)
+- [x] Dispatcher home: 4 summary cards, "Hozir bajarish kerak", "Bugungi reyslar" (with Bajarilgan), detailed stats behind "Batafsil statistika"
+- [x] Single dispatcher navigation with "Boshqa"; reports/settings open directly
+- [x] Compact street table + detail drawer; default hides only streets with no work
+- [x] Unified "Murojaatlar" workspace
+- [x] Driver: short empty state, route card with "Boshlash", focused "Keyingi uy", visible "Muammo", secondary details collapsed
+- [ ] Browser run of active-route driver flow, attention items and saves on isolated test data (current demo has no open work; not reset without permission)

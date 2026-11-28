@@ -1,19 +1,23 @@
-import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertOctagon, AlertTriangle, ArrowDown, ArrowUp, CalendarPlus, ClipboardList, Clock, FlaskConical, Gavel, List, Loader2,
-  Map as MapIcon, Plus, RotateCcw, Route as RouteIcon, Timer, Trash2, Truck,
+  Info, Map as MapIcon, Plus, RotateCcw, Route as RouteIcon, Timer, Trash2, Truck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ExecutionPanel } from "@/components/olib/ExecutionPanel";
-import { ServiceTickets } from "@/components/olib/ServiceTickets";
+import { CaseInbox, useCases } from "@/components/olib/CaseInbox";
+import { openComplaintCount } from "@/lib/cases";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { AppShell, Section } from "@/components/olib/AppShell";
 import { StatusBadge, deriveStatus, statusLabel, type HouseStatus } from "@/components/olib/StatusBadge";
-import { addStreetEligibility, fromEarlierDay, routeNo, routeTimeliness, streetActions, todayRouteBucket } from "@/lib/timeliness";
-import { compareHouse } from "@/lib/format";
+import { addStreetEligibility, fromEarlierDay, routeNo, routeTimeliness, streetActions, tashkentDayBounds, todayRouteBucket, todaySummary, type TodayBucket } from "@/lib/timeliness";
+import { compareHouse, fmtAgo } from "@/lib/format";
 import { HouseMap, type MapHouse } from "@/components/olib/HouseMap";
 import { useRealtimeInvalidate } from "@/components/olib/realtime";
 import { Button } from "@/components/ui/button";
@@ -32,6 +36,11 @@ import {
 
 export const Route = createFileRoute("/dispetcher")({
   validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
+  beforeLoad: ({ search }) => {
+    // Old deep links: reports and settings open their real screens directly.
+    if (search.tab === "hisobotlar") throw redirect({ to: "/hisobotlar" });
+    if (search.tab === "sozlamalar") throw redirect({ to: "/sozlamalar" });
+  },
   head: () => ({
     meta: [
       { title: "Dispetcher boshqaruvi — OlibKet" },
@@ -45,15 +54,27 @@ export const Route = createFileRoute("/dispetcher")({
   component: () => <AppShell role="dispatcher" wide>{() => <Dispatcher />}</AppShell>,
 });
 
-const KEYS = [["disp-summary"], ["demand"], ["disp-houses"], ["disp-routes"], ["disp-disputes"], ["execution"], ["disp-corrections"]];
-const TABS = [["bugun","Bugun"],["xarita","Xarita"],["sorovlar","So‘rovlar"],["reyslar","Reyslar"],["murojaatlar","Murojaatlar"],["hisobotlar","Hisobotlar"],["sozlamalar","Sozlamalar"]] as const;
+const KEYS = [["disp-summary"], ["demand"], ["disp-houses"], ["disp-routes"], ["disp-today-routes"], ["execution"], ["disp-cases"]];
+const ROUTE_SELECT = "*, vehicles(display_name, plate_number, operational_status), route_streets(stop_order, street_id, streets(name))";
 
 function useActiveRoutes() {
   return useQuery({
     queryKey: ["disp-routes"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("routes").select("*, vehicles(display_name, plate_number, operational_status), route_streets(stop_order, street_id, streets(name))")
+      const { data, error } = await supabase.from("routes").select(ROUTE_SELECT)
         .in("status", ["scheduled", "in_progress", "delayed"]).order("planned_start_at");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+/** Every route planned for today (Asia/Tashkent), any status — needed for "bajarildi" counts. */
+function useTodayRoutes() {
+  return useQuery({
+    queryKey: ["disp-today-routes"],
+    queryFn: async () => {
+      const b = tashkentDayBounds();
+      const { data, error } = await supabase.from("routes").select(ROUTE_SELECT).gte("planned_start_at", b.from).lte("planned_start_at", b.to).order("planned_start_at");
       if (error) throw error;
       return data ?? [];
     },
@@ -109,7 +130,8 @@ function Dispatcher() {
     },
   });
   const routes = useActiveRoutes();
-  const tickets = useQuery({ queryKey: ["disp-ticket-count"], queryFn: async () => { const r = await supabase.from("service_tickets").select("id", { count: "exact", head: true }).neq("status", "resolved"); if (r.error) throw r.error; return r.count ?? 0; } });
+  const todayRoutes = useTodayRoutes();
+  const cases = useCases();
 
   const [scheduleFor, setScheduleFor] = useState<string[] | null>(null);
   const [streetFilter,setStreetFilter] = useState("all");
@@ -118,7 +140,11 @@ function Dispatcher() {
   const [detail,setDetail] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const [view, setView] = useState<"list" | "map">("map");
-  const [execFilter, setExecFilter] = useState("queued");
+  const [execFilter, setExecFilter] = useState("");
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [routeFilter, setRouteFilter] = useState<"all" | TodayBucket>("all");
+  const [allStreets, setAllStreets] = useState(false);
+  const [streetDetail, setStreetDetail] = useState<string | null>(null);
   const [focusRoute, setFocusRoute] = useState<string | null>(null);
   const [addFor, setAddFor] = useState<{ street: string; route: string | null } | null>(null);
 
@@ -148,47 +174,99 @@ function Dispatcher() {
   const conflicts = routeConflicts(routes.data ?? []);
   const lateRoutes = (routes.data ?? []).filter((r) => routeTimeliness(r).needsAttention);
 
-  const attention: { key: string; label: string; count: number; action: string; go: () => void }[] = [
-    { key: "late", label: "Kechikkan yoki muddati o‘tgan reyslar", count: lateRoutes.length, action: "Ro‘yxatni ochish", go: () => { setExecFilter("late_routes"); document.getElementById("bajarilish")?.scrollIntoView({ behavior: "smooth" }); } },
-    { key: "unassigned", label: "Reysga biriktirilmagan so‘rovlar", count: s?.["unscheduled_requests"] ?? 0, action: "So‘rovlarni ochish", go: () => setTab("sorovlar") },
-    { key: "complaints", label: "Ochiq murojaat va e’tirozlar", count: (tickets.data ?? 0), action: "Murojaatlarni ochish", go: () => setTab("murojaatlar") },
-    { key: "vehicles", label: "Transport muammolari", count: s?.["broken_vehicles"] ?? 0, action: "Reyslarni ochish", go: () => setTab("reyslar") },
-    { key: "conflicts", label: "Haydovchi/mashina to‘qnashuvlari", count: Object.keys(conflicts).length, action: "Reyslarni ochish", go: () => setTab("reyslar") },
-    { key: "corrections", label: "Ko‘rib chiqiladigan tuzatishlar", count: s?.["pending_corrections"] ?? 0, action: "Ko‘rib chiqish", go: () => setTab("murojaatlar") },
-  ];
-
   const streetAct = (d: StreetDemandRow, id: string) => {
-    const r = (routes.data ?? []).find((x) => x.id === d.next_route_id);
+    const r = (routes.data ?? []).find((x) => x.id === d.next_route_id) ?? (routes.data ?? []).find((x) => x.route_streets.some((rs) => rs.street_id === d.street_id));
     if (id === "schedule" || id === "schedule_next") setScheduleFor([d.street_id]);
     else if (id === "assign" && r) assign.mutate(r.id);
     else if (r) { setFocusRoute(id === "open" || id === "review" ? null : r.id); setTab("reyslar"); }
   };
+  const allTodayRoutes = useMemo(() => { const m = new Map<string, ActiveRoute>(); for (const r of [...(todayRoutes.data ?? []), ...(routes.data ?? [])]) m.set(r.id, r); return [...m.values()].sort((a, b) => a.planned_start_at.localeCompare(b.planned_start_at)); }, [todayRoutes.data, routes.data]);
+  const tsum = todaySummary(allTodayRoutes);
+  const caseList = cases.data?.cases ?? [];
+  const homeLoading = summary.isLoading || routes.isLoading || todayRoutes.isLoading || cases.isLoading || demand.isLoading;
+  const homeError = summary.error ?? routes.error ?? todayRoutes.error ?? cases.error ?? demand.error;
+  const retryHome = () => { summary.refetch(); routes.refetch(); todayRoutes.refetch(); cases.refetch(); demand.refetch(); };
+  const goRoutes = (f: "all" | TodayBucket) => { setRouteFilter(f); document.getElementById("bugungi-reyslar")?.scrollIntoView({ behavior: "smooth" }); };
+  const cards: { key: string; label: string; value: string; sub?: string; def: string; go: () => void }[] = [
+    { key: "requests", label: "Yangi so‘rovlar", value: String(s?.["unscheduled_requests"] ?? 0), def: "Faol, hali tegishli reysga biriktirilmagan so‘rovlar.", go: () => setTab("sorovlar") },
+    { key: "today", label: "Bugungi reyslar", value: `${tsum.done} / ${tsum.total}`, sub: `bajarildi${tsum.carried ? ` · +${tsum.carried} oldingi kundan` : ""}`, def: "Bugun (Toshkent) rejalashtirilgan reyslar: yakunlangan / jami. Oldingi kunlardan qolgan yakunlanmagan reyslar alohida sanaladi.", go: () => goRoutes("all") },
+    { key: "late", label: "Kechikkanlar", value: String(lateRoutes.length), def: "Kechikish qayd etilgan yoki va’da muddati o‘tgan yakunlanmagan reyslar. Har bir reys bir marta sanaladi.", go: () => goRoutes("late") },
+    { key: "cases", label: "Murojaatlar", value: String(openComplaintCount(caseList)), def: "Hal qilinmagan xizmat muammolari va e’tirozlar. Murojaatga bog‘langan e’tiroz bir marta sanaladi.", go: () => setTab("murojaatlar") },
+  ];
+
+  const streetsOf = (r: ActiveRoute) => [...r.route_streets].sort((a, b) => a.stop_order - b.stop_order).map((x) => x.streets?.name ?? "").join(", ");
+  const openRoute = (id: string) => { setFocusRoute(id); setTab("reyslar"); };
+  type Todo = { key: string; problem: string; where: string; when: string; action: string; go: () => void };
+  const todos: Todo[] = [];
+  for (const r of lateRoutes) todos.push({ key: `late-${r.id}`, problem: `${streetsOf(r)} reysi kechikdi.`, where: routeNo(r.route_number), when: Date.parse(r.planned_end_at) < Date.now() ? `Va’da qilingan vaqt ${fmtAgo(r.planned_end_at)} tugagan.` : `Kechikish qayd etilgan${r.delay_reason ? `: ${r.delay_reason}` : ""}.`, action: "Ko‘rib chiqish", go: () => openRoute(r.id) });
+  for (const r of routes.data ?? []) if (r.vehicles?.operational_status === "broken") todos.push({ key: `veh-${r.id}`, problem: `${r.vehicles.display_name} buzilgan.`, where: `${routeNo(r.route_number)} · ${streetsOf(r)}`, when: fmtWindow(r.planned_start_at, r.planned_end_at), action: "Zaxira transport", go: () => openRoute(r.id) });
+  for (const [id, msg] of Object.entries(conflicts)) { const r = routes.data?.find((x) => x.id === id); if (r) todos.push({ key: `conf-${id}`, problem: "Haydovchi yoki mashina to‘qnashuvi.", where: `${routeNo(r.route_number)} · ${msg}`, when: fmtWindow(r.planned_start_at, r.planned_end_at), action: "Qayta rejalash", go: () => openRoute(r.id) }); }
+  for (const d of demand.data ?? []) {
+    if (d.unscheduled_households === 0) continue;
+    const rr = (routes.data ?? []).find((x) => x.id === d.next_route_id);
+    if (!rr && !recommend(d).recommended) continue;
+    todos.push({ key: `req-${d.street_id}`, problem: `${d.name}: ${d.unscheduled_households} ta yangi so‘rov reysga biriktirilmagan.`, where: rr ? `Mavjud reys: ${routeNo(rr.route_number)}` : "Reys belgilanmagan", when: d.oldest_open_at ? `Eng eski so‘rov ${fmtAgo(d.oldest_open_at)}` : "", action: rr ? "Biriktirish" : "Rejalash", go: () => (rr ? assign.mutate(rr.id) : setScheduleFor([d.street_id])) });
+  }
+  const newComplaints = caseList.filter((c) => c.type !== "correction" && c.status === "new");
+  const oldestC = newComplaints[newComplaints.length - 1];
+  if (oldestC) todos.push({ key: "cases", problem: `${newComplaints.length} ta yangi murojaat javob kutmoqda.`, where: "Xonadon murojaatlari va e’tirozlar", when: `Eng eskisi ${fmtAgo(oldestC.created_at)}`, action: "Ko‘rib chiqish", go: () => setTab("murojaatlar") });
+  const pendingCorr = caseList.filter((c) => c.type === "correction" && c.status === "new");
+  const oldestK = pendingCorr[pendingCorr.length - 1];
+  if (oldestK) todos.push({ key: "corrections", problem: `${pendingCorr.length} ta haydovchi tuzatishi qaror kutmoqda.`, where: "Xonadon javob bergan yozuvlar", when: `Eng eskisi ${fmtAgo(oldestK.created_at)}`, action: "Ko‘rib chiqish", go: () => setTab("murojaatlar") });
+
+  const streetInfo = (d: StreetDemandRow) => {
+    const rec = recommend(d);
+    const r = (routes.data ?? []).find((x) => x.id === d.next_route_id) ?? (routes.data ?? []).find((x) => x.route_streets.some((rs) => rs.street_id === d.street_id));
+    const t = r ? routeTimeliness(r) : null;
+    const sa = streetActions({ hasRoute: !!r, overdue: !!t?.overdue, vehicleBroken: r?.vehicles?.operational_status === "broken", unassigned: r ? d.unscheduled_households : 0, demand: d.demand_households, everCollected: !!d.last_completed_collection_at });
+    const state = r ? (t?.overdue ? "Kechikkan" : r.status === "delayed" ? "Kechikmoqda" : r.status === "in_progress" ? "Jarayonda" : "Rejalashtirilgan") : rec.recommended ? "Rejalash kerak" : d.demand_households > 0 ? "Kutilmoqda" : "So‘rov yo‘q";
+    const warn = state === "Kechikkan" || state === "Kechikmoqda" || state === "Rejalash kerak";
+    return { rec, r, t, sa, state, warn, actionable: d.demand_households > 0 || d.unscheduled_households > 0 || !!r };
+  };
+  const streetRows = [...(demand.data ?? [])].sort((a, b) => recommend(a).priority - recommend(b).priority).map((d) => ({ d, ...streetInfo(d) }));
+  const shownStreets = streetRows.filter((x) => allStreets || x.actionable);
+  const sd = streetRows.find((x) => x.d.street_id === streetDetail);
+  const actBtn = (x: (typeof streetRows)[number], size: "sm" | "default" = "sm") => { const a = x.sa.actions[0]; return a ? <Button size={size} variant={a.id === "open" ? "outline" : "default"} disabled={a.id === "assign" && assign.isPending} onClick={() => streetAct(x.d, a.id)}>{a.label}</Button> : null; };
 
   return (
     <div className="space-y-6">
-      <GuidedDemo />
       <div className="min-w-0">
         <h1 className="font-display text-2xl font-extrabold">Dispetcher boshqaruvi</h1>
-        <p className="text-sm text-muted-foreground">Ma’lumotlar real vaqtda yangilanadi · Asia/Tashkent vaqti</p>
+        <p className="text-sm text-muted-foreground">Real vaqtda · Asia/Tashkent</p>
       </div>
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="h-auto flex-wrap justify-start">{TABS.map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}</TabsList>
-
         <TabsContent value="bugun" forceMount className="space-y-6 data-[state=inactive]:hidden">
-          <Section title="Hozir e’tibor kerak">
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {attention.map((a) => (
-                <li key={a.key} className={`rounded-lg border p-3 ${a.count > 0 ? "border-status-warn/50 bg-status-warn-soft" : ""}`}>
-                  <p className="font-display text-2xl font-extrabold" data-testid={`attention-${a.key}`}>{summary.isLoading || routes.isLoading ? "…" : a.count}</p>
-                  <p className="text-sm font-medium">{a.label}</p>
-                  {a.count > 0 ? <Button size="sm" variant="outline" className="mt-2" onClick={a.go}>{a.action}</Button> : <p className="mt-2 text-xs text-muted-foreground">Hozircha yo‘q</p>}
-                </li>
-              ))}
-            </ul>
-            {summary.isError && <p role="alert" className="mt-2 text-sm text-destructive">{errorMessage(summary.error)}</p>}
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Qisqa ko‘rsatkichlar">
+            {cards.map((c) => (
+              <li key={c.key} className="relative rounded-xl border bg-card shadow-[var(--shadow-card)]">
+                <button type="button" onClick={c.go} className="block w-full rounded-xl p-4 pr-10 text-left hover:bg-muted/50" aria-label={`${c.label}: ${c.value}`}>
+                  <span className="block text-sm font-medium text-muted-foreground">{c.label}</span>
+                  <span className="mt-1 block font-display text-3xl font-extrabold" data-testid={`card-${c.key}`}>{homeLoading ? "…" : homeError ? "—" : c.value}</span>
+                  {c.sub && !homeLoading && !homeError && <span className="block text-xs text-muted-foreground">{c.sub}</span>}
+                </button>
+                <Popover><PopoverTrigger asChild><Button size="icon" variant="ghost" className="absolute top-2 right-2 size-7" aria-label={`${c.label} — ta’rif`}><Info className="size-4" /></Button></PopoverTrigger><PopoverContent className="z-[600] w-64 text-sm">{c.def}</PopoverContent></Popover>
+              </li>
+            ))}
+          </ul>
+
+          <Section title="Hozir bajarish kerak">
+            {homeError ? (
+              <div role="alert" className="text-sm text-destructive"><p>Ma’lumotlarni yuklab bo‘lmadi — holat noma’lum.</p><p className="text-xs">{errorMessage(homeError)}</p><Button size="sm" className="mt-2" onClick={retryHome}>Qayta urinish</Button></div>
+            ) : homeLoading ? <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Yuklanmoqda" />
+            : todos.length === 0 ? <p className="text-sm text-status-green" data-testid="all-clear">Barcha ishlar joyida. Hozir shoshilinch vazifa yo‘q.</p>
+            : <ul className="divide-y" data-testid="todo-list">{todos.map((t) => (
+                <li key={t.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5">
+                  <div className="min-w-0"><p className="font-semibold">{t.problem}</p><p className="text-sm text-muted-foreground">{t.where}{t.when ? ` · ${t.when}` : ""}</p></div>
+                  <Button size="sm" onClick={t.go}>{t.action}</Button>
+                </li>))}</ul>}
           </Section>
-          <TodayRoutes routes={routes.data ?? []} loading={routes.isLoading} onOpen={(id) => { setFocusRoute(id); setTab("reyslar"); }} />
-          <div id="bajarilish"><ExecutionPanel onSchedule={street=>setScheduleFor([street])} filter={execFilter} onFilter={setExecFilter}/></div>
+
+          <div id="bugungi-reyslar"><TodayRoutes routes={allTodayRoutes} loading={routes.isLoading || todayRoutes.isLoading} filter={routeFilter} onFilter={setRouteFilter} onOpen={openRoute} /></div>
+
+          <Collapsible open={statsOpen} onOpenChange={setStatsOpen}>
+            <CollapsibleTrigger asChild><Button variant="outline">{statsOpen ? "Batafsil statistikani yopish" : "Batafsil statistika"}</Button></CollapsibleTrigger>
+            <CollapsibleContent><div id="bajarilish" className="mt-3"><ExecutionPanel onSchedule={(street) => setScheduleFor([street])} filter={execFilter} onFilter={setExecFilter} /></div></CollapsibleContent>
+          </Collapsible>
         </TabsContent>
 
         <TabsContent value="xarita" forceMount className="data-[state=inactive]:hidden">
@@ -240,50 +318,29 @@ function Dispatcher() {
         </TabsContent>
 
         <TabsContent value="sorovlar" forceMount className="data-[state=inactive]:hidden">
-          <div data-demo="demand"><Section title="Ko‘cha talabi va tavsiyalar">
-            <p className="mb-3 text-xs text-muted-foreground">15 kun — pilot kutish sozlamasi, qonuniy me’yor emas. Avvalroq berilgan va’da ustuvor.</p>
+          <div data-demo="demand"><Section title="So‘rovlar" action={<Button size="sm" variant="outline" aria-pressed={allStreets} onClick={() => setAllStreets(!allStreets)}>{allStreets ? "Faqat ish bor ko‘chalar" : "Barcha ko‘chalar"}</Button>}>
             {demand.isLoading && <Loader2 className="size-5 animate-spin text-muted-foreground" />}
-            {demand.isError && <p className="text-sm text-destructive">{errorMessage(demand.error)}</p>}
-            {demand.data?.length === 0 && <p className="text-sm text-muted-foreground">Faol ko‘chalar yo‘q</p>}
-            <div className="space-y-3">
-              {[...(demand.data ?? [])].sort((a, b) => recommend(a).priority - recommend(b).priority).map((d) => {
-                const rec = recommend(d);
-                const th = thresholdCount(d.active_households, d.demand_threshold_percent);
-                const r = (routes.data ?? []).find((x) => x.id === d.next_route_id);
-                const t = r ? routeTimeliness(r) : null;
-                const sa = streetActions({ hasRoute: !!d.next_route_id, overdue: !!t?.overdue, vehicleBroken: r?.vehicles?.operational_status === "broken", unassigned: d.next_route_id ? d.unscheduled_households : 0, demand: d.demand_households, everCollected: !!d.last_completed_collection_at });
-                return (
-                  <div key={d.street_id} className={`rounded-lg border p-4 ${rec.recommended ? "border-primary/50 bg-accent/40" : ""}`}>
-                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-                      <div className="min-w-0">
-                        <p className="font-semibold">{d.name}</p>
-                        <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
-                          <div><dt className="text-xs text-muted-foreground">Talab</dt><dd className="font-display text-xl font-extrabold" data-testid="street-demand">{d.demand_households} / {d.active_households} xonadon</dd></div>
-                          <div><dt className="text-xs text-muted-foreground">Chegara</dt><dd>{th} xonadon ({d.demand_threshold_percent}%)</dd></div>
-                          <div><dt className="text-xs text-muted-foreground">So‘rovlar soni</dt><dd>{d.request_count} (reysga biriktirilmagan: {d.unscheduled_households})</dd></div>
-                          <div><dt className="text-xs text-muted-foreground">Eng eski so‘rov</dt><dd>{d.oldest_open_at ? `${daysSince(d.oldest_open_at)} kun (${fmtDateTime(d.oldest_open_at)})` : "—"}</dd></div>
-                          <div><dt className="text-xs text-muted-foreground">Mavjud jadval</dt><dd>{r ? <>{routeNo(r.route_number)} · {fmtWindow(d.next_route_start, d.next_route_end)} · <RouteStatus r={r} /></> : "Yo‘q"}</dd></div>
-                          <div><dt className="text-xs text-muted-foreground">Oxirgi yig‘ish</dt><dd>{d.last_completed_collection_at ? fmtDateTime(d.last_completed_collection_at) : "Oldingi yig‘ish vaqti noma’lum"}</dd></div>
-                        </dl>
-                        {rec.reasons.length > 0 && (
-                          <ul className="mt-3 space-y-1">
-                            {rec.reasons.map((x) => <li key={x} className="flex items-start gap-1.5 text-sm"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-warn" /> {x}</li>)}
-                          </ul>
-                        )}
-                      </div>
-                      <div className="flex flex-col items-start gap-2 lg:max-w-64 lg:items-end">
-                        {rec.recommended && !d.next_route_id && <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Yig‘ish tavsiya etiladi</span>}
-                        {sa.actions.map((a) => <Button key={a.id} variant={a.id === "open" ? "outline" : "default"} disabled={a.id === "assign" && assign.isPending} onClick={() => streetAct(d, a.id)}>{a.id.startsWith("schedule") ? <CalendarPlus /> : <RouteIcon />} {a.label}</Button>)}
-                        {sa.note && <p className="text-xs text-muted-foreground lg:text-right">{sa.note}</p>}
-                        {d.next_route_id && d.unscheduled_households > 0 && <p className="text-xs text-status-warn lg:text-right">{d.unscheduled_households} ta yangi so‘rov hali bu reysga biriktirilmagan.</p>}
-                        {d.next_route_id && nearbyStreets(d,demand.data??[]).map(n=><div key={n.street_id} className="text-xs text-muted-foreground lg:text-right"><p>{n.name}: yaqin ko‘cha, reysi yo‘q.</p><Button size="sm" variant="outline" className="mt-1" onClick={()=>setAddFor({street:n.street_id,route:d.next_route_id})}><Plus /> Mavjud reysga qo‘shish</Button></div>)}
-                        {!d.next_route_id && (routes.data??[]).some(x=>addStreetEligibility({...x,streetIds:x.route_streets.map(rs=>rs.street_id)},d.street_id).ok) && <Button variant="outline" onClick={()=>setAddFor({street:d.street_id,route:null})}><Plus /> Mavjud reysga qo‘shish</Button>}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {demand.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(demand.error)}</p>}
+            {demand.isSuccess && shownStreets.length === 0 && <p className="text-sm text-muted-foreground">{allStreets ? "Faol ko‘chalar yo‘q." : "Hozir ish talab qiladigan ko‘cha yo‘q."}</p>}
+            {shownStreets.length > 0 && <>
+              <table className="hidden w-full text-sm sm:table" data-testid="street-table">
+                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3">Ko‘cha</th><th className="pr-3">Chiqindi bor</th><th className="pr-3">Kelish vaqti</th><th className="pr-3">Holat</th><th>Amal</th></tr></thead>
+                <tbody>{shownStreets.map((x) => (
+                  <tr key={x.d.street_id} className="border-b last:border-0">
+                    <td className="py-2 pr-3"><Button variant="link" className="h-auto px-0 font-semibold" onClick={() => setStreetDetail(x.d.street_id)}>{x.d.name}</Button></td>
+                    <td className="pr-3" data-testid="street-demand">{x.d.demand_households}/{x.d.active_households} uy</td>
+                    <td className="pr-3">{x.r ? fmtWindow(x.r.planned_start_at, x.r.planned_end_at) : "Belgilanmagan"}{x.r && x.d.unscheduled_households > 0 && <span className="block text-xs text-status-warn">{x.d.unscheduled_households} ta biriktirilmagan</span>}</td>
+                    <td className="pr-3"><span className={`rounded-full border px-2 py-0.5 text-xs ${x.warn ? "border-status-warn/40 bg-status-warn-soft text-status-warn" : ""}`}>{x.state}</span></td>
+                    <td className="py-2"><div className="flex flex-wrap gap-1">{actBtn(x)}<Button size="sm" variant="ghost" onClick={() => setStreetDetail(x.d.street_id)}>Batafsil</Button></div></td>
+                  </tr>))}</tbody>
+              </table>
+              <ul className="space-y-2 sm:hidden">{shownStreets.map((x) => (
+                <li key={x.d.street_id} className="rounded-lg border p-3">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><p className="min-w-0 truncate font-semibold">{x.d.name}</p><span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${x.warn ? "border-status-warn/40 bg-status-warn-soft text-status-warn" : ""}`}>{x.state}</span></div>
+                  <p className="text-sm">{x.d.demand_households}/{x.d.active_households} uy · {x.r ? fmtWindow(x.r.planned_start_at, x.r.planned_end_at) : "Belgilanmagan"}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">{actBtn(x)}<Button size="sm" variant="outline" onClick={() => setStreetDetail(x.d.street_id)}>Batafsil</Button></div>
+                </li>))}</ul>
+            </>}
           </Section></div>
         </TabsContent>
 
@@ -291,23 +348,46 @@ function Dispatcher() {
           <div id="reyslar" data-demo="routes"><RoutesPanel routes={routes} conflicts={conflicts} focus={focusRoute} onFocused={() => setFocusRoute(null)} onAssign={(id) => assign.mutate(id)} onChange={invalidate} /></div>
         </TabsContent>
 
-        <TabsContent value="murojaatlar" forceMount className="space-y-6 data-[state=inactive]:hidden">
-          <ServiceTickets onSchedule={street=>setScheduleFor([street])}/>
-          <div className="grid gap-6 xl:grid-cols-2">
-            <DisputesPanel onChange={invalidate} />
-            <CorrectionsPanel onChange={invalidate} />
-          </div>
+        <TabsContent value="murojaatlar" forceMount className="data-[state=inactive]:hidden">
+          <CaseInbox onSchedule={(street) => setScheduleFor([street])} />
         </TabsContent>
 
-        <TabsContent value="hisobotlar">
-          <Section title="Hisobotlar"><p className="mb-3 text-sm text-muted-foreground">Filtrlangan operatsion hisobotlar va CSV eksport alohida sahifada.</p><Button asChild><Link to="/hisobotlar">Hisobotlarni ochish</Link></Button></Section>
-        </TabsContent>
-
-        <TabsContent value="sozlamalar" className="space-y-6">
-          <Section title="Sozlamalar"><p className="mb-3 text-sm text-muted-foreground">Ko‘chalar, xonadonlar, transport va CSV import.</p><Button asChild><Link to="/sozlamalar">Sozlamalarni ochish</Link></Button></Section>
-          <DemoControls onChange={()=>{invalidate();qc.invalidateQueries();}} />
+        <TabsContent value="namoyish" className="space-y-6">
+          <GuidedDemo />
+          <p className="text-sm"><Link to="/yoriqnoma" className="text-primary underline">Namoyish yo‘riqnomasi</Link></p>
+          <DemoControls onChange={() => { invalidate(); qc.invalidateQueries(); }} />
         </TabsContent>
       </Tabs>
+
+      <Sheet open={!!sd} onOpenChange={(o) => !o && setStreetDetail(null)}>
+        <SheetContent className="z-[700] w-full overflow-y-auto sm:max-w-md">
+          {sd && <>
+            <SheetHeader><SheetTitle>{sd.d.name}</SheetTitle><SheetDescription>{sd.state}</SheetDescription></SheetHeader>
+            <div className="mt-4 space-y-4 px-4 pb-6 text-sm">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+                <div><dt className="text-xs text-muted-foreground">Chiqindi bor</dt><dd className="font-semibold">{sd.d.demand_households}/{sd.d.active_households} uy</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Chegara</dt><dd>{thresholdCount(sd.d.active_households, sd.d.demand_threshold_percent)} uy ({sd.d.demand_threshold_percent}%)</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Biriktirilmagan</dt><dd>{sd.d.unscheduled_households} ta</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Eng eski so‘rov</dt><dd>{sd.d.oldest_open_at ? `${daysSince(sd.d.oldest_open_at)} kun · ${fmtDateTime(sd.d.oldest_open_at)}` : "—"}</dd></div>
+                <div className="col-span-2"><dt className="text-xs text-muted-foreground">Reys</dt><dd>{sd.r ? <>{routeNo(sd.r.route_number)} · {fmtWindow(sd.r.planned_start_at, sd.r.planned_end_at)} · <RouteStatus r={sd.r} /></> : "Belgilanmagan"}</dd></div>
+                <div className="col-span-2"><dt className="text-xs text-muted-foreground">Oxirgi yig‘ish</dt><dd>{sd.d.last_completed_collection_at ? fmtDateTime(sd.d.last_completed_collection_at) : "Noma’lum"}</dd></div>
+              </dl>
+              {sd.rec.reasons.length > 0 && <ul className="space-y-1">{sd.rec.reasons.map((x) => <li key={x} className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-warn" /> {x}</li>)}</ul>}
+              <div className="flex flex-wrap gap-2">
+                {sd.sa.actions.map((a) => <Button key={a.id} size="sm" variant={a.id === "open" ? "outline" : "default"} disabled={a.id === "assign" && assign.isPending} onClick={() => { setStreetDetail(null); streetAct(sd.d, a.id); }}>{a.id.startsWith("schedule") ? <CalendarPlus /> : <RouteIcon />} {a.label}</Button>)}
+                {!sd.r && (routes.data ?? []).some((x) => addStreetEligibility({ ...x, streetIds: x.route_streets.map((rs) => rs.street_id) }, sd.d.street_id).ok) && <Button size="sm" variant="outline" onClick={() => { setStreetDetail(null); setAddFor({ street: sd.d.street_id, route: null }); }}><Plus /> Reysga qo‘shish</Button>}
+              </div>
+              {sd.sa.note && <p className="text-xs text-muted-foreground">{sd.sa.note}</p>}
+              {sd.r && nearbyStreets(sd.d, demand.data ?? []).map((n) => <div key={n.street_id} className="rounded-md border p-2 text-xs"><p>{n.name}: yaqin ko‘cha, reysi yo‘q.</p><Button size="sm" variant="outline" className="mt-1" onClick={() => { setStreetDetail(null); setAddFor({ street: n.street_id, route: sd.r?.id ?? null }); }}><Plus /> Reysga qo‘shish</Button></div>)}
+              <div>
+                <p className="mb-1 font-semibold">Xonadonlar</p>
+                <ul className="divide-y rounded-md border">{allHouseRows.filter((h) => h.street_id === sd.d.street_id).sort((a, b) => compareHouse("", a.house_number, "", b.house_number)).map((h) => (
+                  <li key={h.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 py-1.5"><span className="min-w-0 truncate">{h.house_number}-uy{h.latest ? ` · ${outcomeLabel[h.latest.driver_outcome]} ${fmtDateTime(h.latest.driver_recorded_at)}` : ""}</span><StatusBadge status={h.status} /></li>))}</ul>
+              </div>
+            </div>
+          </>}
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={!!detailHouse && !(tab === "xarita" && view === "map")} onOpenChange={o=>!o&&setDetail(null)}><DialogContent><DialogHeader><DialogTitle>{detailHouse ? `${streetName(detailHouse.street_id)}, ${detailHouse.house_number}-uy` : ""}</DialogTitle><DialogDescription>Operatsion tafsilotlar · moliyaviy ma’lumot ko‘rsatilmaydi.</DialogDescription></DialogHeader>{detailHouse&&<HouseDetail h={detailHouse} name={streetName(detailHouse.street_id)} />}</DialogContent></Dialog>
       {addFor && demand.data && <AddStreetDialog street={addFor.street} initialRoute={addFor.route} streets={demand.data} routes={routes.data ?? []} onClose={() => setAddFor(null)} onDone={() => { setAddFor(null); invalidate(); }} />}
@@ -325,19 +405,6 @@ function HouseDetail({ h, name }: { h: { status: HouseStatus; house_number: stri
 function RouteStatus({ r }: { r: { status: string; planned_start_at: string; planned_end_at: string } }) {
   const t = routeTimeliness(r);
   return <span className="inline-flex flex-wrap items-center gap-1 align-middle"><span className="rounded-full border px-2 py-0.5 text-xs">{routeStatusLabel[r.status]}</span>{t.overdue && <span className="rounded-full border border-status-warn/40 bg-status-warn-soft px-2 py-0.5 text-xs text-status-warn">Vaqti o‘tgan</span>}</span>;
-}
-
-function CorrectionsPanel({ onChange }: { onChange: () => void }) {
-  const q = useQuery({ queryKey: ["disp-corrections"], queryFn: async () => { const r = await supabase.from("collection_corrections").select("*, collection_events(household_id, households(house_number, streets(name)))").order("created_at", { ascending: false }).limit(20); if (r.error) throw r.error; return r.data ?? []; } });
-  const [note, setNote] = useState<Record<string, string>>({});
-  const rev = useMutation({ mutationFn: async (v: { id: string; ok: boolean }) => { const { error } = await supabase.rpc("review_correction", { p_correction: v.id, p_approve: v.ok, p_note: note[v.id] ?? "" }); if (error) throw error; }, onSuccess: () => { toast.success("Server tasdiqladi: qaror saqlandi"); q.refetch(); onChange(); }, onError: (e) => toast.error(errorMessage(e)) });
-  const st: Record<string, string> = { applied: "Qo‘llangan", pending_review: "Ko‘rib chiqilmoqda", rejected: "Rad etilgan" };
-  return <Section title="Haydovchi tuzatishlari">
-    <p className="mb-2 text-xs text-muted-foreground">Asl yozuv qiymatlari saqlanadi. Xonadon javob bergan yozuvlar faqat dispetcher qarori bilan tuzatiladi.</p>
-    {q.data?.length === 0 && <p className="text-sm text-muted-foreground">Tuzatish yo‘q</p>}
-    <ul className="divide-y">{q.data?.map((c) => <li key={c.id} className="py-2 text-sm"><p className="font-semibold">{c.collection_events?.households?.streets?.name}, {c.collection_events?.households?.house_number}-uy · {st[c.status]}</p><p>{outcomeLabel[c.original_outcome]} → {outcomeLabel[c.new_outcome]} · {fmtDateTime(c.created_at)}</p><p className="text-muted-foreground">Sabab: {c.reason}</p>{c.review_note && <p className="text-muted-foreground">Qaror: {c.review_note}</p>}
-      {c.status === "pending_review" && <div className="mt-2 space-y-2"><Textarea aria-label="Qaror izohi" value={note[c.id] ?? ""} onChange={(e) => setNote({ ...note, [c.id]: e.target.value })} /><div className="flex gap-2"><Button size="sm" disabled={rev.isPending || (note[c.id] ?? "").trim().length < 3} onClick={() => rev.mutate({ id: c.id, ok: true })}>Tasdiqlash</Button><Button size="sm" variant="outline" disabled={rev.isPending || (note[c.id] ?? "").trim().length < 3} onClick={() => rev.mutate({ id: c.id, ok: false })}>Rad etish</Button></div></div>}</li>)}</ul>
-  </Section>;
 }
 
 function useStaff() {
@@ -545,81 +612,6 @@ function RoutesPanel({ routes: q, conflicts, focus, onFocused, onAssign, onChang
   );
 }
 
-function DisputesPanel({ onChange }: { onChange: () => void }) {
-  const q = useQuery({
-    queryKey: ["disp-disputes"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("disputes")
-        .select("*, households(house_number), collection_events(driver_outcome, driver_note, driver_recorded_at, household_response)")
-        .order("created_at", { ascending: false }).limit(20);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const [open, setOpen] = useState<string | null>(null);
-  const [followUp, setFollowUp] = useState("");
-  const [resolution, setResolution] = useState("");
-  const [reopen, setReopen] = useState(true);
-  const upd = useMutation({
-    mutationFn: async (status: "in_review" | "resolved") => {
-      if(!open) throw new Error("E’tiroz tanlang");
-      const { error } = await supabase.rpc("update_dispute", { p_dispute: open, p_status: status, p_follow_up: followUp, p_resolution: resolution, p_reopen: reopen });
-      if (error) throw error;
-    },
-    onSuccess: () => { toast.success("E’tiroz yangilandi"); setOpen(null); setFollowUp(""); setResolution(""); onChange(); },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  const d = q.data?.find((x) => x.id === open);
-  return (
-    <Section title="E’tirozlar">
-      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">E’tiroz yo‘q</p>}
-      <ul className="divide-y">
-        {q.data?.map((x) => (
-          <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2.5">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">{x.households?.house_number}-uy · <span className={x.status === "resolved" ? "text-status-green" : "text-status-warn"}>{disputeStatusLabel[x.status]}</span></p>
-              <p className="truncate text-sm text-muted-foreground">“{x.description}”</p>
-            </div>
-            <Button size="sm" variant="outline" onClick={() => { setOpen(x.id); setFollowUp(x.follow_up_note ?? ""); }}>Ko‘rish</Button>
-          </li>
-        ))}
-      </ul>
-      <Dialog open={!!d} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{d?.households?.house_number}-uy e’tirozi</DialogTitle>
-            <DialogDescription>Asl haydovchi va xonadon yozuvlari o‘zgarmaydi.</DialogDescription>
-          </DialogHeader>
-          {d && (
-            <div className="space-y-3 text-sm">
-              <div className="rounded-md bg-muted p-3">
-                <p><strong>Haydovchi:</strong> {d.collection_events ? outcomeLabel[d.collection_events.driver_outcome] : "—"} · {fmtDateTime(d.collection_events?.driver_recorded_at)}</p>
-                {d.collection_events?.driver_note && <p>Izoh: {d.collection_events.driver_note}</p>}
-                <p className="mt-1"><strong>Xonadon:</strong> “{d.description}” · {fmtDateTime(d.created_at)}</p>
-              </div>
-              {d.status === "resolved" ? (
-                <p className="text-status-green">Hal qilingan: {d.resolution_note} · {fmtDateTime(d.resolved_at)}</p>
-              ) : (
-                <>
-                  <div className="space-y-1.5"><Label htmlFor="fu">Keyingi qadam (kim, nima qiladi)</Label><Textarea id="fu" value={followUp} onChange={(e) => setFollowUp(e.target.value)} /></div>
-                  <div className="space-y-1.5"><Label htmlFor="res">Hal qilish izohi</Label><Textarea id="res" value={resolution} onChange={(e) => setResolution(e.target.value)} /></div>
-                  <label className="flex items-center gap-2"><Switch checked={reopen} onCheckedChange={setReopen} /> Qayta olib ketish uchun yangi so‘rov ochish</label>
-                </>
-              )}
-            </div>
-          )}
-          {d && d.status !== "resolved" && (
-            <DialogFooter>
-              <Button variant="outline" disabled={upd.isPending} onClick={() => upd.mutate("in_review")}>Ko‘rib chiqishga olish</Button>
-              <Button disabled={upd.isPending || resolution.trim().length < 3} onClick={() => upd.mutate("resolved")}>Hal qilindi</Button>
-            </DialogFooter>
-          )}
-        </DialogContent>
-      </Dialog>
-    </Section>
-  );
-}
-
 function DemoControls({ onChange }: { onChange: () => void }) {
   const [confirmReset,setConfirmReset]=useState(false);
   const run = useMutation({
@@ -657,15 +649,15 @@ function DemoControls({ onChange }: { onChange: () => void }) {
   );
 }
 
-function TodayRoutes({ routes, loading, onOpen }: { routes: ActiveRoute[]; loading: boolean; onOpen: (id: string) => void }) {
-  const [f, setF] = useState<"all" | "queued" | "in_progress" | "late">("all");
+function TodayRoutes({ routes, loading, filter: f, onFilter: setF, onOpen }: { routes: ActiveRoute[]; loading: boolean; filter: "all" | TodayBucket; onFilter: (f: "all" | TodayBucket) => void; onOpen: (id: string) => void }) {
+  const staff = useStaff();
   const rows = routes.map((r) => ({ r, b: todayRouteBucket(r) })).filter((x) => x.b !== null);
   const count = (b: string) => rows.filter((x) => x.b === b).length;
   const shown = rows.filter((x) => f === "all" || x.b === f);
-  const filters = [["all", "Barchasi", rows.length], ["queued", "Navbatda", count("queued")], ["in_progress", "Jarayonda", count("in_progress")], ["late", "Kechikkan", count("late")]] as const;
+  const filters = [["all", "Barchasi", rows.length], ["queued", "Navbatda", count("queued")], ["in_progress", "Jarayonda", count("in_progress")], ["completed", "Bajarilgan", count("completed")], ["late", "Kechikkan", count("late")]] as const;
+  const driverName = (id: string) => staff.data?.drivers.find((d) => d.id === id)?.full_name || "Haydovchi";
   return (
     <Section title="Bugungi reyslar">
-      <p className="mb-2 text-xs text-muted-foreground">Bugun rejalashtirilgan, boshlangan va yakunlanmagan kechikkan reyslar. Oldingi kunlardan qolgan kechikkan reyslar ham shu yerda ko‘rsatiladi, chunki ular hali bajarilmagan.</p>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Reys filtri">
         {filters.map(([v, l, n]) => <Button key={v} size="sm" variant={f === v ? "default" : "outline"} aria-pressed={f === v} onClick={() => setF(v)}>{l} ({n})</Button>)}
       </div>
@@ -675,16 +667,17 @@ function TodayRoutes({ routes, loading, onOpen }: { routes: ActiveRoute[]; loadi
         {shown.map(({ r }) => (
           <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2">
             <div className="min-w-0">
-              <p className="truncate font-semibold">{routeTitle(r)}</p>
-              <p className="text-xs text-muted-foreground">{fmtWindow(r.planned_start_at, r.planned_end_at)} · <RouteStatus r={r} />{fromEarlierDay(r) && <span className="ml-1">· oldingi kundan qolgan</span>}</p>
+              <p className="font-semibold">{fmtWindow(r.planned_start_at, r.planned_end_at)} · <span className="font-normal">{[...r.route_streets].sort((a, b) => a.stop_order - b.stop_order).map((s) => s.streets?.name).join(" → ")}</span></p>
+              <p className="text-xs text-muted-foreground">{routeNo(r.route_number)} · {driverName(r.driver_id)} · {r.vehicles?.display_name} <RouteStatus r={r} />{fromEarlierDay(r) && <span className="ml-1 rounded-full border px-2 py-0.5">oldingi kundan · {fmtDateTime(r.planned_start_at).slice(0, 10)}</span>}</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => onOpen(r.id)}>Reysni ochish</Button>
+            {UNRESOLVED_ST.includes(r.status) && <Button size="sm" variant="outline" onClick={() => onOpen(r.id)}>Ochish</Button>}
           </li>
         ))}
       </ul>
     </Section>
   );
 }
+const UNRESOLVED_ST = ["scheduled", "in_progress", "delayed"];
 
 function AddStreetDialog({ street, initialRoute, streets, routes, onClose, onDone }: { street: string; initialRoute: string | null; streets: StreetDemandRow[]; routes: ActiveRoute[]; onClose: () => void; onDone: () => void }) {
   const staff = useStaff();

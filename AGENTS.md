@@ -47,3 +47,6 @@ use the editor.
 - Adding a street to an existing route goes only through add_street_to_route (scheduled, not yet expired routes; no duplicates); client eligibility mirrors it in addStreetEligibility. Why: never silently change a started or expired promise.
 - "Bugungi reyslar" membership comes from todayRouteBucket in src/lib/timeliness.ts. Why: dashboard counts and lists must share one definition.
 - Household home shows only next collection, one primary action and help; everything else sits in collapsed sections, with no IDs or thresholds. Why: customers must understand the screen at a glance.
+- Dispatcher "Murojaatlar" list and count come only from buildCases/openComplaintCount in src/lib/cases.ts (tested); a dispute mirrored into a ticket is shown and counted once, as the ticket. Why: one issue must never be counted twice.
+- Dispatcher navigation lives only in AppShell's DispatcherNav (Bugun, So‘rovlar, Reyslar, Murojaatlar, Boshqa); old ?tab=hisobotlar/sozlamalar links redirect to the real pages. Why: one navigation system, no intermediate pages.
+- "Bugungi reyslar" summary (done/total, earlier carried-over late routes) comes from todaySummary in src/lib/timeliness.ts. Why: card and list share one definition.

@@ -49,14 +49,16 @@ export function streetActions(s: StreetActionInput): { actions: StreetAction[]; 
   return { actions: a, note: 'Ko‘chada yakunlanmagan reys bor — yangi reys yaratilmaydi, mavjudini yangilang.' };
 }
 
-export type TodayBucket = 'queued' | 'in_progress' | 'late';
+export type TodayBucket = 'queued' | 'in_progress' | 'late' | 'completed';
 const tkDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 /**
  * "Bugungi reyslar": routes planned for today (Asia/Tashkent), every in-progress route, and every
- * unfinished overdue/delayed route from earlier days. Completed/cancelled routes are excluded.
+ * unfinished overdue/delayed route from earlier days, plus routes completed that were planned today.
+ * Cancelled routes and completed routes from other days are excluded.
  */
 export function todayRouteBucket(r: RouteLike, now = Date.now()): TodayBucket | null {
   const status = st(r);
+  if (status === 'completed') return tkDay(Date.parse(r.planned_start_at)) === tkDay(now) ? 'completed' : null;
   if (!UNRESOLVED.includes(status)) return null;
   const t = routeTimeliness(r, now);
   if (t.needsAttention) return 'late';
@@ -75,3 +77,13 @@ export function addStreetEligibility(r: RouteLike & { streetIds: string[] }, str
   if (r.streetIds.includes(streetId)) return { ok: false, reason: 'Ko‘cha allaqachon shu reysda' };
   return { ok: true, reason: null };
 }
+
+/** "Bugungi reyslar" summary: completed / all planned today, plus unfinished late routes from earlier days (shown separately). */
+export function todaySummary(routes: RouteLike[], now = Date.now()) {
+  const today = routes.filter(r => st(r) !== 'cancelled' && tkDay(Date.parse(r.planned_start_at)) === tkDay(now));
+  const done = today.filter(r => st(r) === 'completed').length;
+  const carried = routes.filter(r => todayRouteBucket(r, now) === 'late' && fromEarlierDay(r, now)).length;
+  return { done, total: today.length, carried };
+}
+/** Tashkent day bounds as ISO strings, for querying today's routes. */
+export function tashkentDayBounds(now = Date.now()) { const d = tkDay(now); return { from: `${d}T00:00:00+05:00`, to: `${d}T23:59:59.999+05:00` }; }
