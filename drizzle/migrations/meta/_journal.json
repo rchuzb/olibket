@@ -50,6 +50,13 @@
       "when": 1795869007077,
       "tag": "0006_operational_report_dimensions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795870194332,
+      "tag": "0007_tighten_role_and_read_policies",
+      "breakpoints": true
     }
   ]
 }
