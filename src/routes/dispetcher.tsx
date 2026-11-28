@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertOctagon, AlertTriangle, ArrowDown, ArrowUp, CalendarPlus, ClipboardList, Clock, FlaskConical, Gavel, List, Loader2,
-  Map as MapIcon, RotateCcw, Route as RouteIcon, Timer, Trash2, Truck,
+  Map as MapIcon, Plus, RotateCcw, Route as RouteIcon, Timer, Trash2, Truck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ExecutionPanel } from "@/components/olib/ExecutionPanel";
@@ -12,7 +12,8 @@ import { ServiceTickets } from "@/components/olib/ServiceTickets";
 import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { AppShell, Section } from "@/components/olib/AppShell";
 import { StatusBadge, deriveStatus, statusLabel, type HouseStatus } from "@/components/olib/StatusBadge";
-import { routeNo, routeTimeliness, streetActions } from "@/lib/timeliness";
+import { addStreetEligibility, fromEarlierDay, routeNo, routeTimeliness, streetActions, todayRouteBucket } from "@/lib/timeliness";
+import { compareHouse } from "@/lib/format";
 import { HouseMap, type MapHouse } from "@/components/olib/HouseMap";
 import { useRealtimeInvalidate } from "@/components/olib/realtime";
 import { Button } from "@/components/ui/button";
@@ -115,9 +116,11 @@ function Dispatcher() {
   const [statusFilter,setStatusFilter] = useState("all");
   const [houseSearch,setHouseSearch] = useState("");
   const [detail,setDetail] = useState<string | null>(null);
+  const [fitSignal, setFitSignal] = useState(0);
   const [view, setView] = useState<"list" | "map">("map");
   const [execFilter, setExecFilter] = useState("queued");
   const [focusRoute, setFocusRoute] = useState<string | null>(null);
+  const [addFor, setAddFor] = useState<{ street: string; route: string | null } | null>(null);
 
   const assign = useMutation({
     mutationFn: async (route: string) => { const { data, error } = await supabase.rpc("assign_open_requests", { p_route: route }); if (error) throw error; return data as number; },
@@ -135,7 +138,7 @@ function Dispatcher() {
   const streetName = (id: string) => demand.data?.find(x => x.street_id === id)?.name ?? "Ko‘cha";
   const shortStreet = (id: string) => streetName(id).replace(/^Namuna\s+/, "");
   const hs = houseSearch.trim().toLowerCase();
-  const houseRows = allHouseRows.filter(h=>(streetFilter==='all'||h.street_id===streetFilter)&&(statusFilter==='all'||h.status===statusFilter)&&(!hs||`${streetName(h.street_id)} ${h.house_number}`.toLowerCase().includes(hs)));
+  const houseRows = allHouseRows.filter(h=>(streetFilter==='all'||h.street_id===streetFilter)&&(statusFilter==='all'||h.status===statusFilter)&&(!hs||`${streetName(h.street_id)} ${h.house_number}`.toLowerCase().includes(hs))).sort((a,b)=>compareHouse(streetName(a.street_id),a.house_number,streetName(b.street_id),b.house_number));
   const mapHouses: MapHouse[] = houseRows.flatMap(h => {
     if(h.latitude == null || h.longitude == null) return [];
     const d=demand.data?.find(x=>x.street_id===h.street_id);
@@ -184,10 +187,7 @@ function Dispatcher() {
             </ul>
             {summary.isError && <p role="alert" className="mt-2 text-sm text-destructive">{errorMessage(summary.error)}</p>}
           </Section>
-          <Section title="Faol reyslar">
-            {(routes.data ?? []).filter((r) => r.status !== "scheduled" || routeTimeliness(r).overdue).length === 0 && <p className="text-sm text-muted-foreground">Hozir boshlangan yoki muddati o‘tgan reys yo‘q.</p>}
-            <ul className="divide-y">{(routes.data ?? []).filter((r) => r.status !== "scheduled" || routeTimeliness(r).overdue).map((r) => <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2"><div className="min-w-0"><p className="truncate font-semibold">{routeTitle(r)}</p><p className="text-xs text-muted-foreground">{fmtWindow(r.planned_start_at, r.planned_end_at)} · <RouteStatus r={r} /></p></div><Button size="sm" variant="outline" onClick={() => setTab("reyslar")}>Reysni ochish</Button></li>)}</ul>
-          </Section>
+          <TodayRoutes routes={routes.data ?? []} loading={routes.isLoading} onOpen={(id) => { setFocusRoute(id); setTab("reyslar"); }} />
           <div id="bajarilish"><ExecutionPanel onSchedule={street=>setScheduleFor([street])} filter={execFilter} onFilter={setExecFilter}/></div>
         </TabsContent>
 
@@ -202,7 +202,8 @@ function Dispatcher() {
               <Input aria-label="Xonadon qidirish" placeholder="Ko‘cha yoki uy raqami" className="sm:w-60" value={houseSearch} onChange={(e) => setHouseSearch(e.target.value)} />
               <Select value={streetFilter} onValueChange={setStreetFilter}><SelectTrigger className="w-full sm:w-60" aria-label="Ko‘cha filtri"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Barcha ko‘chalar</SelectItem>{demand.data?.map(d=><SelectItem key={d.street_id} value={d.street_id}>{d.name}</SelectItem>)}</SelectContent></Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="w-full sm:w-52" aria-label="Holat filtri"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Barcha holatlar</SelectItem>{(["red", "yellow", "green", "gray", "disputed"] as const).map(st=><SelectItem key={st} value={st}>{statusLabel(st)}</SelectItem>)}</SelectContent></Select>
-              <Button variant="outline" onClick={() => { setStreetFilter("all"); setStatusFilter("all"); setHouseSearch(""); }}>Barchasini ko‘rsatish</Button>
+              <Button variant="outline" onClick={() => { setFitSignal((n) => n + 1); }}>Barchasini ko‘rsatish</Button>
+              <Button variant="ghost" onClick={() => { setStreetFilter("all"); setStatusFilter("all"); setHouseSearch(""); }}>Filtrlarni tozalash</Button>
             </div>
             <div className="mb-3 flex flex-wrap gap-2" aria-label="Holat belgilari">
               {(["red", "yellow", "green", "gray", "disputed"] as const).map((st) => <StatusBadge key={st} status={st} />)}
@@ -210,10 +211,10 @@ function Dispatcher() {
             {houses.isError && <p className="text-sm text-destructive">{errorMessage(houses.error)}</p>}
             {view === "map" && tab === "xarita" ? (
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                <HouseMap houses={mapHouses} onOpen={setDetail} />
+                <HouseMap houses={mapHouses} onOpen={setDetail} selected={detail} fitSignal={fitSignal} />
                 <aside className="rounded-lg border p-3 text-sm" aria-label="Tanlangan xonadon">
                   {detailHouse ? <HouseDetail h={detailHouse} name={streetName(detailHouse.street_id)} /> : <p className="text-muted-foreground">Xaritada yoki ro‘yxatda xonadonni tanlang. Guruhni bosing — xarita yaqinlashadi.</p>}
-                  <ul className="mt-3 max-h-64 divide-y overflow-y-auto border-t" aria-label="Xonadonlar ro‘yxati">{houseRows.map((h) => <li key={h.id}><Button variant="link" className="h-auto px-0 py-1" onClick={() => setDetail(h.id)}>{shortStreet(h.street_id)} · {h.house_number}-uy</Button></li>)}</ul>
+                  <ul className="mt-3 max-h-64 divide-y overflow-y-auto border-t" aria-label="Xonadonlar ro‘yxati">{houseRows.map((h) => <li key={h.id}><Button variant="link" className={`h-auto px-0 py-1 ${detail===h.id?"font-bold underline":""}`} aria-current={detail===h.id} onClick={() => setDetail(h.id)}>{shortStreet(h.street_id)} · {h.house_number}-uy</Button></li>)}</ul>
                 </aside>
               </div>
             ) : (
@@ -275,7 +276,8 @@ function Dispatcher() {
                         {sa.actions.map((a) => <Button key={a.id} variant={a.id === "open" ? "outline" : "default"} disabled={a.id === "assign" && assign.isPending} onClick={() => streetAct(d, a.id)}>{a.id.startsWith("schedule") ? <CalendarPlus /> : <RouteIcon />} {a.label}</Button>)}
                         {sa.note && <p className="text-xs text-muted-foreground lg:text-right">{sa.note}</p>}
                         {d.next_route_id && d.unscheduled_households > 0 && <p className="text-xs text-status-warn lg:text-right">{d.unscheduled_households} ta yangi so‘rov hali bu reysga biriktirilmagan.</p>}
-                        {nearbyStreets(d,demand.data??[]).map(n=><p key={n.street_id} className="text-xs text-muted-foreground">{n.name}: Yaqin ko‘cha — shu yo‘nalishga qo‘shish mumkin.</p>)}
+                        {d.next_route_id && nearbyStreets(d,demand.data??[]).map(n=><div key={n.street_id} className="text-xs text-muted-foreground lg:text-right"><p>{n.name}: yaqin ko‘cha, reysi yo‘q.</p><Button size="sm" variant="outline" className="mt-1" onClick={()=>setAddFor({street:n.street_id,route:d.next_route_id})}><Plus /> Mavjud reysga qo‘shish</Button></div>)}
+                        {!d.next_route_id && (routes.data??[]).some(x=>addStreetEligibility({...x,streetIds:x.route_streets.map(rs=>rs.street_id)},d.street_id).ok) && <Button variant="outline" onClick={()=>setAddFor({street:d.street_id,route:null})}><Plus /> Mavjud reysga qo‘shish</Button>}
                       </div>
                     </div>
                   </div>
@@ -308,6 +310,7 @@ function Dispatcher() {
       </Tabs>
 
       <Dialog open={!!detailHouse && !(tab === "xarita" && view === "map")} onOpenChange={o=>!o&&setDetail(null)}><DialogContent><DialogHeader><DialogTitle>{detailHouse ? `${streetName(detailHouse.street_id)}, ${detailHouse.house_number}-uy` : ""}</DialogTitle><DialogDescription>Operatsion tafsilotlar · moliyaviy ma’lumot ko‘rsatilmaydi.</DialogDescription></DialogHeader>{detailHouse&&<HouseDetail h={detailHouse} name={streetName(detailHouse.street_id)} />}</DialogContent></Dialog>
+      {addFor && demand.data && <AddStreetDialog street={addFor.street} initialRoute={addFor.route} streets={demand.data} routes={routes.data ?? []} onClose={() => setAddFor(null)} onDone={() => { setAddFor(null); invalidate(); }} />}
       {scheduleFor && demand.data && (
         <ScheduleDialog initial={scheduleFor} streets={demand.data} onClose={() => setScheduleFor(null)} onDone={() => { setScheduleFor(null); invalidate(); }} />
       )}
@@ -321,7 +324,7 @@ function HouseDetail({ h, name }: { h: { status: HouseStatus; house_number: stri
 
 function RouteStatus({ r }: { r: { status: string; planned_start_at: string; planned_end_at: string } }) {
   const t = routeTimeliness(r);
-  return <span>{routeStatusLabel[r.status]}{t.overdue && <span className="ml-1 rounded bg-status-warn-soft px-1.5 text-status-warn">Vaqti o‘tgan</span>}</span>;
+  return <span className="inline-flex flex-wrap items-center gap-1 align-middle"><span className="rounded-full border px-2 py-0.5 text-xs">{routeStatusLabel[r.status]}</span>{t.overdue && <span className="rounded-full border border-status-warn/40 bg-status-warn-soft px-2 py-0.5 text-xs text-status-warn">Vaqti o‘tgan</span>}</span>;
 }
 
 function CorrectionsPanel({ onChange }: { onChange: () => void }) {
@@ -651,5 +654,108 @@ function DemoControls({ onChange }: { onChange: () => void }) {
         ))}
       </div>
     </section>
+  );
+}
+
+function TodayRoutes({ routes, loading, onOpen }: { routes: ActiveRoute[]; loading: boolean; onOpen: (id: string) => void }) {
+  const [f, setF] = useState<"all" | "queued" | "in_progress" | "late">("all");
+  const rows = routes.map((r) => ({ r, b: todayRouteBucket(r) })).filter((x) => x.b !== null);
+  const count = (b: string) => rows.filter((x) => x.b === b).length;
+  const shown = rows.filter((x) => f === "all" || x.b === f);
+  const filters = [["all", "Barchasi", rows.length], ["queued", "Navbatda", count("queued")], ["in_progress", "Jarayonda", count("in_progress")], ["late", "Kechikkan", count("late")]] as const;
+  return (
+    <Section title="Bugungi reyslar">
+      <p className="mb-2 text-xs text-muted-foreground">Bugun rejalashtirilgan, boshlangan va yakunlanmagan kechikkan reyslar. Oldingi kunlardan qolgan kechikkan reyslar ham shu yerda ko‘rsatiladi, chunki ular hali bajarilmagan.</p>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Reys filtri">
+        {filters.map(([v, l, n]) => <Button key={v} size="sm" variant={f === v ? "default" : "outline"} aria-pressed={f === v} onClick={() => setF(v)}>{l} ({n})</Button>)}
+      </div>
+      {loading && <p className="text-sm text-muted-foreground">Yuklanmoqda…</p>}
+      {!loading && shown.length === 0 && <p className="text-sm text-muted-foreground">Bu filtr bo‘yicha reys yo‘q.</p>}
+      <ul className="divide-y" data-testid="today-routes">
+        {shown.map(({ r }) => (
+          <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{routeTitle(r)}</p>
+              <p className="text-xs text-muted-foreground">{fmtWindow(r.planned_start_at, r.planned_end_at)} · <RouteStatus r={r} />{fromEarlierDay(r) && <span className="ml-1">· oldingi kundan qolgan</span>}</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => onOpen(r.id)}>Reysni ochish</Button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function AddStreetDialog({ street, initialRoute, streets, routes, onClose, onDone }: { street: string; initialRoute: string | null; streets: StreetDemandRow[]; routes: ActiveRoute[]; onClose: () => void; onDone: () => void }) {
+  const staff = useStaff();
+  const [streetId, setStreetId] = useState(street);
+  const [routeId, setRouteId] = useState<string>(initialRoute ?? "");
+  const [position, setPosition] = useState<number | null>(null);
+  const [key] = useState(() => crypto.randomUUID());
+  const target = streets.find((x) => x.street_id === streetId);
+  const options = routes.map((r) => ({ r, e: addStreetEligibility({ ...r, streetIds: r.route_streets.map((rs) => rs.street_id) }, streetId) }));
+  const route = options.find((o) => o.r.id === routeId && o.e.ok)?.r ?? null;
+  const stops = route ? [...route.route_streets].sort((a, b) => a.stop_order - b.stop_order) : [];
+  const pos = position ?? stops.length + 1;
+  const driver = route ? staff.data?.drivers.find((d) => d.id === route.driver_id)?.full_name ?? "Haydovchi" : "";
+  const otherRoute = target?.next_route_id && target.next_route_id !== routeId;
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!route) throw new Error("Reysni tanlang");
+      const { data, error } = await supabase.rpc("add_street_to_route", { p_route: route.id, p_street: streetId, p_position: pos, p_key: key });
+      if (error) throw error;
+      return data as { linked_requests?: number; repeated?: boolean };
+    },
+    onSuccess: (d) => { toast.success(d.repeated ? "Bu amal avval saqlangan edi" : `Server tasdiqladi: ko‘cha qo‘shildi, ${d.linked_requests ?? 0} ta so‘rov biriktirildi`); onDone(); },
+  });
+  const vehicleNote = route ? staff.data?.vehicles.find((v) => v.id === route.vehicle_id)?.capacity_note : null;
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Mavjud reysga qo‘shish</DialogTitle>
+          <DialogDescription>Ko‘chani tugallanmagan rejalashtirilgan reysga qo‘shing. Mavjud xonadonlarning vaqti o‘zgarmaydi.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          <div><Label>1. Ko‘cha</Label>
+            <Select value={streetId} onValueChange={(v) => { setStreetId(v); setPosition(null); }}><SelectTrigger aria-label="Ko‘cha"><SelectValue /></SelectTrigger><SelectContent>{streets.map((x) => <SelectItem key={x.street_id} value={x.street_id}>{x.name}</SelectItem>)}</SelectContent></Select>
+            {otherRoute && <p className="mt-1 text-status-warn">Bu ko‘cha allaqachon boshqa tugallanmagan reysda — qo‘shib bo‘lmaydi.</p>}
+          </div>
+          <div><Label>2. Reys</Label>
+            <ul className="mt-1 space-y-1" role="radiogroup" aria-label="Reys">
+              {options.length === 0 && <li className="text-muted-foreground">Tugallanmagan reys yo‘q.</li>}
+              {options.map(({ r, e }) => (
+                <li key={r.id}>
+                  <button type="button" role="radio" aria-checked={routeId === r.id} disabled={!e.ok} onClick={() => { setRouteId(r.id); setPosition(null); }} className={`w-full rounded-md border p-2 text-left disabled:opacity-60 ${routeId === r.id && e.ok ? "border-primary bg-accent" : ""}`}>
+                    <span className="block font-medium">{routeTitle(r)}</span>
+                    <span className="block text-xs text-muted-foreground">{fmtWindow(r.planned_start_at, r.planned_end_at)} · {r.vehicles?.display_name}</span>
+                    {!e.ok && <span className="block text-xs text-status-warn">{e.reason}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {route && target && <>
+            <div className="rounded-md bg-muted p-2">
+              <p><strong>Haydovchi:</strong> {driver} · <strong>Mashina:</strong> {route.vehicles?.display_name} ({route.vehicles?.plate_number})</p>
+              <p><strong>Qo‘shiladi:</strong> {target.active_households} xonadon, {target.unscheduled_households} ta ochiq so‘rov</p>
+              <p><strong>Sig‘im:</strong> {vehicleNote || "Noma’lum — sig‘im ma’lumoti kiritilmagan"} · <strong>Davomiylik:</strong> noma’lum</p>
+              {target.active_households > 15 && <p className="text-status-warn">Ko‘p xonadon qo‘shilmoqda — vaqt oynasi yetishini tekshiring.</p>}
+            </div>
+            <div><Label>3. To‘xtash tartibi</Label>
+              <Select value={String(pos)} onValueChange={(v) => setPosition(Number(v))}><SelectTrigger aria-label="To‘xtash tartibi"><SelectValue /></SelectTrigger>
+                <SelectContent>{Array.from({ length: stops.length + 1 }, (_, i) => i + 1).map((i) => <SelectItem key={i} value={String(i)}>{i === stops.length + 1 ? `${i}. Oxirida` : `${i}. ${stops[i - 1]?.streets?.name ?? ""} dan oldin`}</SelectItem>)}</SelectContent></Select>
+              <p className="mt-1 text-xs text-muted-foreground">Yangi tartib: {[...stops.slice(0, pos - 1).map((x) => x.streets?.name), target.name, ...stops.slice(pos - 1).map((x) => x.streets?.name)].join(" → ")}</p>
+            </div>
+            <p className="text-xs text-muted-foreground">Yangi xonadonlarga tasdiqlangan vaqt, haydovchiga yangilangan ro‘yxat yuboriladi.</p>
+          </>}
+          {save.isError && <p role="alert" className="text-destructive">{errorMessage(save.error)}</p>}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
+          <Button disabled={!route || !!otherRoute || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />} Tasdiqlash</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

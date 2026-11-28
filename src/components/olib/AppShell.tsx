@@ -8,11 +8,11 @@ import { LogoMark } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: "/sozlamalar" | "/uy" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
+type NavItem = { to: "/sozlamalar" | "/uy" | "/bildirishnomalar" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
 const nav: Record<Role, NavItem[]> = {
-  household: [{ to: "/uy", label: "Mening uyim" }, { to: "/hisob", label: "Hisob va to‘lovlar" }],
+  household: [{ to: "/uy", label: "Bosh sahifa" }, { to: "/bildirishnomalar", label: "Bildirishnomalar" }, { to: "/hisob", label: "Hisob" }],
   driver: [{ to: "/haydovchi", label: "Bugungi yo‘nalish" }],
-  dispatcher: [{ to: "/dispetcher", label: "Boshqaruv" }, {to:"/sozlamalar",label:"Sozlamalar"}, { to: "/hisobotlar", label: "Hisobotlar" }, { to: "/yoriqnoma", label: "Namoyish yo‘riqnomasi" }],
+  dispatcher: [{ to: "/dispetcher", label: "Boshqaruv" }, { to: "/yoriqnoma", label: "Namoyish yo‘riqnomasi" }],
 };
 const homeOf: Record<Role, "/uy" | "/haydovchi" | "/dispetcher"> = { household: "/uy", driver: "/haydovchi", dispatcher: "/dispetcher" };
 

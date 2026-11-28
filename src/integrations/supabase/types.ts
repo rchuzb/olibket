@@ -932,6 +932,15 @@ export type Database = {
         Returns: undefined
       }
       _seed_demo_commitment: { Args: never; Returns: undefined }
+      add_street_to_route: {
+        Args: {
+          p_key: string
+          p_position: number
+          p_route: string
+          p_street: string
+        }
+        Returns: Json
+      }
       assign_open_requests: { Args: { p_route: string }; Returns: number }
       complete_route: {
         Args: { p_note: string; p_route: string }

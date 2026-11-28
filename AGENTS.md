@@ -44,3 +44,6 @@ use the editor.
 - start_route serializes per driver and vehicle with advisory locks and refuses broken vehicles or a second in-progress route. Why: concurrent starts must not create conflicts.
 - Driver corrections go through correct_collection/review_correction into collection_corrections, keeping original values; answered events need dispatcher review. Why: confirmed history is never silently rewritten.
 - Show routes as routeNo(route_number) ("Reys №001"); UUIDs only in technical details. Why: human-readable identifiers.
+- Adding a street to an existing route goes only through add_street_to_route (scheduled, not yet expired routes; no duplicates); client eligibility mirrors it in addStreetEligibility. Why: never silently change a started or expired promise.
+- "Bugungi reyslar" membership comes from todayRouteBucket in src/lib/timeliness.ts. Why: dashboard counts and lists must share one definition.
+- Household home shows only next collection, one primary action and help; everything else sits in collapsed sections, with no IDs or thresholds. Why: customers must understand the screen at a glance.

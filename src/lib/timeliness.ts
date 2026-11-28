@@ -48,3 +48,30 @@ export function streetActions(s: StreetActionInput): { actions: StreetAction[]; 
   if (!a.length) a.push({ id: 'open', label: 'Reysni ochish' });
   return { actions: a, note: 'Ko‘chada yakunlanmagan reys bor — yangi reys yaratilmaydi, mavjudini yangilang.' };
 }
+
+export type TodayBucket = 'queued' | 'in_progress' | 'late';
+const tkDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+/**
+ * "Bugungi reyslar": routes planned for today (Asia/Tashkent), every in-progress route, and every
+ * unfinished overdue/delayed route from earlier days. Completed/cancelled routes are excluded.
+ */
+export function todayRouteBucket(r: RouteLike, now = Date.now()): TodayBucket | null {
+  const status = st(r);
+  if (!UNRESOLVED.includes(status)) return null;
+  const t = routeTimeliness(r, now);
+  if (t.needsAttention) return 'late';
+  if (status === 'in_progress') return 'in_progress';
+  return tkDay(Date.parse(r.planned_start_at)) === tkDay(now) ? 'queued' : null;
+}
+/** True when a late route started on an earlier Tashkent day (explained in the list). */
+export const fromEarlierDay = (r: RouteLike, now = Date.now()) => tkDay(Date.parse(r.planned_start_at)) < tkDay(now);
+
+/** Whether a street can be added to an existing route; mirrors add_street_to_route server rules. */
+export function addStreetEligibility(r: RouteLike & { streetIds: string[] }, streetId: string, now = Date.now()): { ok: boolean; reason: string | null } {
+  const status = st(r);
+  if (status === 'completed' || status === 'cancelled') return { ok: false, reason: 'Yakunlangan yoki bekor qilingan' };
+  if (status === 'in_progress') return { ok: false, reason: 'Reys boshlangan — keyingi reysni tanlang' };
+  if (Date.parse(r.planned_end_at) <= now) return { ok: false, reason: 'Va’da vaqti o‘tgan — avval yangi vaqt belgilang' };
+  if (r.streetIds.includes(streetId)) return { ok: false, reason: 'Ko‘cha allaqachon shu reysda' };
+  return { ok: true, reason: null };
+}

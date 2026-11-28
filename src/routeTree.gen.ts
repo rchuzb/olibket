@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BildirishnomalarRouteImport } from './routes/bildirishnomalar'
 import { Route as DispetcherRouteImport } from './routes/dispetcher'
 import { Route as HaydovchiRouteImport } from './routes/haydovchi'
 import { Route as HisobRouteImport } from './routes/hisob'
@@ -22,6 +23,11 @@ import { Route as ApiPublicDemoSetupRouteImport } from './routes/api/public/demo
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BildirishnomalarRoute = BildirishnomalarRouteImport.update({
+  id: '/bildirishnomalar',
+  path: '/bildirishnomalar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DispetcherRoute = DispetcherRouteImport.update({
@@ -67,6 +73,7 @@ const ApiPublicDemoSetupRoute = ApiPublicDemoSetupRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/bildirishnomalar': typeof BildirishnomalarRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bildirishnomalar': typeof BildirishnomalarRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
@@ -90,6 +98,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/bildirishnomalar': typeof BildirishnomalarRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/bildirishnomalar'
     | '/dispetcher'
     | '/haydovchi'
     | '/hisob'
@@ -114,6 +124,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/bildirishnomalar'
     | '/dispetcher'
     | '/haydovchi'
     | '/hisob'
@@ -125,6 +136,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/bildirishnomalar'
     | '/dispetcher'
     | '/haydovchi'
     | '/hisob'
@@ -137,6 +149,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BildirishnomalarRoute: typeof BildirishnomalarRoute
   DispetcherRoute: typeof DispetcherRoute
   HaydovchiRoute: typeof HaydovchiRoute
   HisobRoute: typeof HisobRoute
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bildirishnomalar': {
+      id: '/bildirishnomalar'
+      path: '/bildirishnomalar'
+      fullPath: '/bildirishnomalar'
+      preLoaderRoute: typeof BildirishnomalarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dispetcher': {
@@ -217,6 +237,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BildirishnomalarRoute: BildirishnomalarRoute,
   DispetcherRoute: DispetcherRoute,
   HaydovchiRoute: HaydovchiRoute,
   HisobRoute: HisobRoute,

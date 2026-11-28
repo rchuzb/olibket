@@ -77,3 +77,24 @@ export function errorMessage(e: unknown): string {
   }
   return "Kutilmagan xatolik yuz berdi";
 }
+
+/** Tashkent calendar day (YYYY-MM-DD) of an instant. */
+function tkDay(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+/** Plain customer label such as "Bugun, 20:00–22:00" (Asia/Tashkent). */
+export function friendlyWindow(start: string, end: string, now: Date = new Date()): string {
+  const s = new Date(start);
+  const day = tkDay(s);
+  const today = tkDay(now);
+  const tomorrow = tkDay(new Date(now.getTime() + 86_400_000));
+  const yesterday = tkDay(new Date(now.getTime() - 86_400_000));
+  const label = day === today ? "Bugun" : day === tomorrow ? "Ertaga" : day === yesterday ? "Kecha"
+    : new Intl.DateTimeFormat("uz-UZ", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" }).format(s);
+  return `${label}, ${fmtTime(start)}–${fmtTime(end)}`;
+}
+
+/** Street name, then natural house number (1, 2, … 10). */
+export function compareHouse(streetA: string, houseA: string, streetB: string, houseB: string): number {
+  return streetA.localeCompare(streetB, "uz") || houseA.localeCompare(houseB, "uz", { numeric: true });
+}

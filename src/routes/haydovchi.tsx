@@ -105,7 +105,7 @@ function DriverView({ uid }: { uid: string }) {
         const go = (j: number) => setIdx({ ...idx, [r.id]: j });
         return (
           <div key={r.id} className="space-y-4">
-            <Section title={`${routeNo(r.route_number)} · ${fmtWindow(r.planned_start_at, r.planned_end_at)}`} action={<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium">{routeStatusLabel[r.status]}{t.overdue ? " · Vaqti o‘tgan" : ""}</span>}>
+            <Section title={`${routeNo(r.route_number)} · ${fmtWindow(r.planned_start_at, r.planned_end_at)}`} action={<span className="inline-flex gap-1"><span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium">{routeStatusLabel[r.status]}</span>{t.overdue && <span className="ml-1 rounded-full bg-status-warn-soft px-2.5 py-0.5 text-xs font-medium text-status-warn">Vaqti o‘tgan</span>}</span>}>
               <p className="flex items-center gap-2 text-sm"><Truck className="size-4 text-primary" /> {r.vehicles?.display_name} · {r.vehicles?.plate_number}{r.vehicles?.operational_status === "broken" ? " · Buzilgan" : ""}</p>
               {r.status === "delayed" && <p className="mt-2 flex items-center gap-1.5 rounded-md bg-status-warn-soft p-2 text-sm text-status-warn"><AlertOctagon className="size-4" /> {r.delay_reason} — dispetcher yangi mashina yoki vaqt belgilaydi.</p>}
               {t.overdue && r.status === "scheduled" && <p className="mt-2 rounded-md bg-status-warn-soft p-2 text-sm text-status-warn">Reja vaqti o‘tgan, reys boshlanmagan. Dispetcherga xabar bering.</p>}

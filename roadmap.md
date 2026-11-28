@@ -11,3 +11,11 @@
 - [x] P10 Authorization boundaries checked; onboarding gaps documented in README
 
 Open (needs decisions/integrations): organization (multi-tenant) isolation, staff invitations, household account linking, access revocation, Telegram/SMS, real billing, durable offline queue.
+
+## Round 4 (customer simplification)
+- [x] Simplified household home, bottom-sheet amount, short complaint form, notifications page
+- [x] Bugungi reyslar with filters; separate status badges
+- [x] Add street to existing route (server-checked)
+- [x] Map pixel clustering, same-spot list, natural house sorting
+- [x] Single dispatcher navigation
+- [ ] End-to-end save of street addition and full connected sequence on isolated test data (not run, to avoid changing shared demo records)

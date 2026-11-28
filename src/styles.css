@@ -152,6 +152,8 @@
 .house-marker-disputed { background:var(--status-warn); }
 .house-warning { position:absolute; right:-8px; top:-8px; background:var(--card); color:var(--status-warn); border-radius:50%; }
 .house-cluster { width:36px; height:36px; background:var(--primary); }
+.house-marker-selected { outline:3px solid var(--foreground); outline-offset:2px; z-index:1000; transform:scale(1.15); }
+.house-cluster { cursor:pointer; }
 .demo-highlight { outline:3px solid var(--ring); outline-offset:4px; }
 * { letter-spacing:0; }
 :focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
