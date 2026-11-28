@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarClock, CheckCircle2, History, Loader2, ThumbsDown, ThumbsUp, Trash2, Undo2, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { GuidedDemo } from "@/components/olib/GuidedDemo";
+import { ServiceTickets } from "@/components/olib/ServiceTickets";
+import { HouseTimeline } from "@/components/olib/HouseTimeline";
 import { AppShell, Section } from "@/components/olib/AppShell";
 import { StatusBadge, deriveStatus } from "@/components/olib/StatusBadge";
 import { useNotifications } from "@/components/olib/NotificationBell";
@@ -50,16 +53,18 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
     queryKey: key,
     queryFn: async () => {
       await supabase.rpc("expire_confirmations");
-      const [h, reqs, events, disputes, demand] = await Promise.all([
-        supabase.from("households").select("*, streets(name, neighborhood)").eq("id", hid).single(),
+      const [h, reqs, events, disputes, demand, routes] = await Promise.all([
+        supabase.from("households").select("*, streets(name, neighborhood,is_demo,preparation_lead_minutes,preparation_instruction_confirmed)").eq("id", hid).single(),
         supabase.from("waste_requests").select("*").eq("household_id", hid).order("created_at", { ascending: false }).limit(20),
         supabase.from("collection_events").select("*, routes(planned_start_at, planned_end_at)").eq("household_id", hid).order("driver_recorded_at", { ascending: false }).limit(20),
         supabase.from("disputes").select("*").eq("household_id", hid).order("created_at", { ascending: false }),
         supabase.rpc("street_demand"),
+        supabase.from("routes").select("*,route_streets(street_id)").order("created_at",{ascending:false}),
       ]);
-      for (const r of [h, reqs, events, disputes, demand]) if (r.error) throw r.error;
-      const street = (demand.data ?? []).find((d) => d.street_id === h.data!.street_id) ?? null;
-      return { h: h.data!, reqs: reqs.data ?? [], events: events.data ?? [], disputes: disputes.data ?? [], street };
+      for (const r of [h, reqs, events, disputes, demand,routes]) if (r.error) throw r.error;
+      if(!h.data)throw new Error("Xonadon topilmadi");
+      const street = (demand.data ?? []).find((d) => d.street_id === h.data.street_id) ?? null;
+      return { h: h.data, reqs: reqs.data ?? [], events: events.data ?? [], disputes: disputes.data ?? [], street, routes:(routes.data??[]).filter(r=>r.route_streets.some(s=>s.street_id===h.data.street_id)) };
     },
   });
 
@@ -96,7 +101,7 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
   if (q.isLoading) return <div className="grid h-60 place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>;
   if (q.isError || !q.data) return <Section title="Xatolik"><p className="text-sm text-destructive">{errorMessage(q.error)}</p><Button className="mt-3" onClick={() => q.refetch()}>Qayta yuklash</Button></Section>;
 
-  const { h, reqs, events, disputes, street } = q.data;
+  const { h, reqs, events, disputes, street,routes } = q.data;
   const active = reqs.find((r) => ["open", "assigned", "awaiting_confirmation", "disputed"].includes(r.status)) ?? null;
   const latest = events[0] ?? null;
   const openDispute = disputes.some((d) => d.status !== "resolved");
@@ -107,14 +112,25 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
 
   return (
     <div className="space-y-5">
+      <GuidedDemo />
       <div className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-[var(--shadow-card)]">
         <p className="text-sm opacity-80">Mening uyim</p>
         <h1 className="font-display text-2xl font-extrabold">{h.streets?.name}, {h.house_number}-uy</h1>
         <p className="mt-1 flex items-center gap-1.5 text-sm opacity-80"><Users className="size-4" /> {h.resident_count} kishi · {h.streets?.neighborhood}</p>
       </div>
 
+      {h.streets?.is_demo&&<p className="text-xs font-medium text-status-warn">Demo hudud — manzillar va koordinatalar namuna uchun.</p>}
+      <div className="border-l-4 border-primary bg-accent/40 p-4" data-demo="routes" id="reyslar">
+        <h2 className="font-display text-xl font-bold">Keyingi olib ketish</h2>
+        {street?.next_route_start?<>
+          <p className="mt-2 text-lg font-semibold">{fmtWindow(street.next_route_start,street.next_route_end)}</p>
+          <p className="mt-1 text-sm">{street.next_route_status==='delayed'?'Yig‘ish kechikmoqda.':street.next_route_status==='in_progress'?'Haydovchi yo‘lga chiqdi.':'Holat: reys tasdiqlangan'}</p>
+          {street.next_route_status==='delayed'&&<p className="text-sm text-status-warn">{routes.find(r=>r.id===street.next_route_id)?.delay_reason} · Yangi tasdiqlangan vaqt kutilmoqda.</p>}
+          {h.streets?.preparation_instruction_confirmed&&street.next_route_status!=='delayed'&&<p className="mt-2 text-sm">Chiqindini {fmtDateTime(new Date(new Date(street.next_route_start).getTime()-h.streets.preparation_lead_minutes*60000).toISOString())} gacha kelishilgan yig‘ish joyiga chiqaring.</p>}
+        </>:<><p className="mt-2 font-medium">Hozircha rejalashtirilmagan.</p><p className="mt-1 text-sm text-muted-foreground">Ko‘cha talabi: {street?.demand_households??0}/{street?.active_households??0}. Reys tasdiqlangach bildirishnoma yuboriladi.</p></>}
+      </div>
       {pendingEvent && (
-        <div className="rounded-xl border-2 border-status-yellow/40 bg-status-yellow-soft p-5" role="region" aria-label="Tasdiqlash">
+        <div className="rounded-xl border-2 border-status-yellow/40 bg-status-yellow-soft p-5" role="region" aria-label="Tasdiqlash" data-demo="confirmation" id="tasdiqlash">
           <h2 className="font-display text-lg font-bold">Chiqindingiz olib ketildimi?</h2>
           <p className="mt-1 text-sm text-muted-foreground">Haydovchi {fmtDateTime(pendingEvent.driver_recorded_at)} da olib ketilganini qayd etdi. 72 soat ichida javob bering.</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -126,7 +142,7 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
         </div>
       )}
 
-      <Section title="Joriy holat">
+      <div data-demo="signal"><Section title="Joriy holat">
         <StatusBadge status={status} size="lg" />
         <p className="mt-3 text-sm text-muted-foreground">{explain[status]}</p>
         {status === "green" && h.last_household_confirmed_collection_at && (
@@ -142,20 +158,13 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
           )}
         </div>
         {active && <p className="mt-2 text-xs text-muted-foreground">Faol so‘rov bor — takroriy signal yuborib bo‘lmaydi.</p>}
-      </Section>
+      {active?.assigned_route_id&&<p className="mt-2 text-xs text-muted-foreground">So‘rov reysga biriktirilgan — endi uni bekor qilib bo‘lmaydi. Muammo bo‘lsa murojaat yuboring.</p>}
+      {[submit.error,withdraw.error,respond.error].filter(Boolean).map((e,i)=><p key={i} role="alert" className="text-sm text-destructive">{errorMessage(e)}</p>)}
+      </Section></div>
+      <HouseTimeline requests={reqs} events={events} routes={routes}/>
+      <ServiceTickets hid={hid}/>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Section title="Keyingi olib ketish">
-          {street?.next_route_start ? (
-            <div className="flex items-start gap-3">
-              <CalendarClock className="mt-0.5 size-5 text-primary" />
-              <div>
-                <p className="font-semibold">{fmtWindow(street.next_route_start, street.next_route_end)}</p>
-                {street.next_route_status === "delayed" && <p className="mt-1 flex items-center gap-1 text-sm text-status-warn"><AlertTriangle className="size-4" /> Kechikmoqda — yangi vaqt kutilmoqda</p>}
-              </div>
-            </div>
-          ) : <p className="text-sm text-muted-foreground">Hozircha rejalashtirilmagan</p>}
-        </Section>
         <Section title="Ko‘cha talabi">
           {street ? (
             <>
@@ -169,7 +178,7 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
         </Section>
       </div>
 
-      <Section title="So‘nggi bildirishnomalar">
+      <div data-demo="notifications"><Section title="So‘nggi bildirishnomalar">
         {(notif.data ?? []).slice(0, 4).map((n) => (
           <div key={n.id} className="border-b py-2 last:border-0">
             <p className="text-sm font-medium">{n.title}</p>
@@ -178,7 +187,7 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
           </div>
         ))}
         {(notif.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Bildirishnoma yo‘q</p>}
-      </Section>
+      </Section></div>
 
       <Section title="Olib ketish tarixi" action={<History className="size-4 text-muted-foreground" />}>
         {events.length === 0 && <p className="text-sm text-muted-foreground">Hali yozuv yo‘q</p>}
@@ -216,6 +225,7 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
             <DialogTitle>Taxminan qancha chiqindi?</DialogTitle>
             <DialogDescription>Bu dispetcherga rejalashtirishda yordam beradi.</DialogDescription>
           </DialogHeader>
+          {submit.isError&&<p role="alert" className="text-destructive">{errorMessage(submit.error)}</p>}
           <div className="grid gap-2">
             {(["one_bag", "two_to_three_bags", "more"] as const).map((a) => (
               <Button key={a} size="lg" variant="outline" className="justify-start" disabled={submit.isPending} onClick={() => submit.mutate(a)}>
@@ -232,7 +242,8 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
             <DialogTitle>Nima bo‘ldi?</DialogTitle>
             <DialogDescription>Qisqacha tushuntiring. E’tiroz haydovchi va dispetcherga yuboriladi.</DialogDescription>
           </DialogHeader>
-          <Textarea value={disputeText} onChange={(e) => setDisputeText(e.target.value)} placeholder="Masalan: chiqindi qoplari hali ham eshik oldida" maxLength={500} />
+          {respond.isError&&<p role="alert" className="text-destructive">{errorMessage(respond.error)}</p>}
+          <Textarea aria-label="E’tiroz izohi" value={disputeText} onChange={(e) => setDisputeText(e.target.value)} placeholder="Masalan: chiqindi qoplari hali ham eshik oldida" maxLength={500} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setDisputeFor(null)}>Bekor qilish</Button>
             <Button disabled={disputeText.trim().length < 5 || respond.isPending} onClick={() => disputeFor && respond.mutate({ id: disputeFor, response: "disputed", text: disputeText })}>

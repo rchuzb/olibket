@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bell, CheckCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime,errorMessage } from "@/lib/format";
 import { useRealtimeInvalidate } from "./realtime";
 import { cn } from "@/lib/utils";
 
@@ -25,12 +26,15 @@ export function NotificationBell({ uid, home }: { uid: string; home: "/uy" | "/h
   const qc = useQueryClient();
   const { data = [], isError } = useNotifications(uid);
   const unread = data.filter((n) => !n.read_at).length;
+  const [readError,setReadError]=useState<string|null>(null);
   const markAll = async () => {
-    await supabase.rpc("mark_notifications_read", { p_ids: undefined as unknown as string[] });
+    const {error}=await supabase.rpc("mark_notifications_read", { p_ids: data.filter(n=>!n.read_at).map(n=>n.id) });
+    if(error){setReadError(errorMessage(error));return;}setReadError(null);
     qc.invalidateQueries({ queryKey: ["notifications", uid] });
   };
   const markOne = async (id: string) => {
-    await supabase.rpc("mark_notifications_read", { p_ids: [id] });
+    const {error}=await supabase.rpc("mark_notifications_read", { p_ids: [id] });
+    if(error){setReadError(errorMessage(error));return;}setReadError(null);
     qc.invalidateQueries({ queryKey: ["notifications", uid] });
   };
   return (
@@ -53,10 +57,11 @@ export function NotificationBell({ uid, home }: { uid: string; home: "/uy" | "/h
           </Button>
         </div>
         <div className="max-h-[60vh] overflow-y-auto">
+          {readError&&<p role="alert" className="p-3 text-sm text-destructive">{readError}</p>}
           {isError && <p className="p-4 text-sm text-destructive">Bildirishnomalarni yuklab bo‘lmadi.</p>}
           {!isError && data.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Hozircha bildirishnoma yo‘q</p>}
           {data.map((n) => (
-            <Link key={n.id} to={home} onClick={() => !n.read_at && markOne(n.id)}
+            <Link key={n.id} to={home} hash={n.related_entity_type === "ticket" || n.related_entity_type === "dispute" ? "murojaatlar" : n.related_entity_type === "collection_event" ? "tasdiqlash" : "reyslar"} onClick={() => !n.read_at && markOne(n.id)}
               className={cn("block border-b px-4 py-3 last:border-0 hover:bg-muted", !n.read_at && "bg-accent/50")}>
               <div className="flex items-start gap-2">
                 {!n.read_at && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="O‘qilmagan" />}

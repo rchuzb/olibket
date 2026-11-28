@@ -112,7 +112,7 @@ function Index() {
               </form>
               <div className="mt-7 border-t pt-5">
                 <p className="text-sm font-semibold">Demo kirish (sintetik ma’lumotlar)</p>
-                <p className="mt-1 text-xs text-muted-foreground">Bir vaqtda bir nechta rolni ochish uchun alohida brauzer profili yoki maxfiy oynadan foydalaning.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Bir vaqtda bir nechta rolni ochish uchun alohida brauzer profillaridan foydalaning. Bir maxfiy seansdagi oynalar hisobni ulashishi mumkin.</p>
                 <div className="mt-3 grid gap-2">
                   {demo.map(({ email: e, label, Icon }) => (
                     <Button key={e} variant="outline" className="justify-start" disabled={busy} onClick={() => signIn(e, DEMO_PASSWORD)}>

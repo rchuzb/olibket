@@ -143,3 +143,16 @@
     color: var(--color-foreground);
   }
 }
+
+.house-marker, .house-cluster { display:grid; place-items:center; width:30px; height:30px; border:2px solid var(--card); border-radius:50%; font:700 12px var(--font-sans); color:var(--primary-foreground); box-shadow:var(--shadow-card); position:relative; }
+.house-marker-red { background:var(--status-red); }
+.house-marker-yellow { background:var(--status-yellow); }
+.house-marker-green { background:var(--status-green); }
+.house-marker-gray { background:var(--status-gray); }
+.house-marker-disputed { background:var(--status-warn); }
+.house-warning { position:absolute; right:-8px; top:-8px; background:var(--card); color:var(--status-warn); border-radius:50%; }
+.house-cluster { width:36px; height:36px; background:var(--primary); }
+.demo-highlight { outline:3px solid var(--ring); outline-offset:4px; }
+* { letter-spacing:0; }
+:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }

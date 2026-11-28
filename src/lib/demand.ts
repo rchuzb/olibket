@@ -1,4 +1,6 @@
 export type StreetDemandRow = {
+  latitude?: number | null;
+  longitude?: number | null;
   street_id: string;
   name: string;
   active_households: number;
@@ -40,7 +42,10 @@ export function recommend(row: StreetDemandRow, now = Date.now()): Recommendatio
   if (row.next_route_id) {
     const promisedEnd = row.next_route_end ? new Date(row.next_route_end).getTime() : null;
     if (promisedEnd !== null && promisedEnd < now) {
-      return { recommended: true, priority: 0, reasons: ["Va’da qilingan olib ketish vaqti o‘tib ketgan"] };
+      return { recommended: true, priority: 0, reasons: ["Va’da qilingan yig‘ish vaqti o‘tgan."] };
+    }
+    if (promisedEnd !== null && promisedEnd - now <= DAY) {
+      return { recommended: true, priority: 0.5, reasons: ["Va’da qilingan yig‘ish muddati yaqinlashmoqda — mavjud reysni bajaring."] };
     }
     if (row.next_route_status === "delayed") {
       return { recommended: true, priority: 0, reasons: ["Jadval kechikmoqda — yangi mashina yoki vaqt kerak"] };
@@ -62,7 +67,14 @@ export function recommend(row: StreetDemandRow, now = Date.now()): Recommendatio
   }
   if (row.demand_households >= threshold && threshold > 0) {
     priority = Math.min(priority, 3);
-    reasons.push(`Chegara bajarildi: ${row.demand_households} / ${row.active_households} xonadon (kerak: ${threshold})`);
+    reasons.push(`Talab chegarasi to‘lgan: ${row.demand_households}/${row.active_households}.`);
   }
   return { recommended: reasons.length > 0, priority, reasons };
+}
+
+/** Geographic proximity only, not a verified road route. */
+export function nearbyStreets(origin: StreetDemandRow, streets: StreetDemandRow[]): StreetDemandRow[] {
+  if (origin.latitude == null || origin.longitude == null) return [];
+  const lat=origin.latitude, lng=origin.longitude;
+  return streets.filter(s => s.street_id !== origin.street_id && !s.next_route_id && s.unscheduled_households > 0 && s.latitude != null && s.longitude != null && Math.hypot((s.latitude-lat)*111_000,(s.longitude-lng)*85_000) <= 500);
 }

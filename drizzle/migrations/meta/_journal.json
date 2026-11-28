@@ -15,6 +15,41 @@
       "when": 1795782250381,
       "tag": "0001_olibket_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795868182454,
+      "tag": "0002_residential_demo_and_preparation",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795868264111,
+      "tag": "0003_service_tickets_and_execution",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795868561495,
+      "tag": "0004_operational_setup_import_and_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795868709249,
+      "tag": "0005_operational_history_and_demo_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795869007077,
+      "tag": "0006_operational_report_dimensions",
+      "breakpoints": true
     }
   ]
 }

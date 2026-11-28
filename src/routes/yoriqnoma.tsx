@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { LogoMark } from "@/components/olib/Logo";
 
 export const Route = createFileRoute("/yoriqnoma")({
@@ -17,8 +18,8 @@ export const Route = createFileRoute("/yoriqnoma")({
 
 const steps = [
   "Bir brauzer oynasida dispetcher hisobini oching (dispetcher@olibket.demo). Kerak bo‘lsa “Demo holatini tiklash” tugmasini bosing.",
-  "Boshqa (maxfiy) oynada xonadon hisobini oching (uy7@olibket.demo).",
-  "Uchinchi oynada haydovchi hisobini oching (haydovchi@olibket.demo).",
+  "Alohida brauzer profilida yoki boshqa brauzerda xonadon hisobini oching (uy7@olibket.demo).",
+  "Yana bir alohida brauzer profilida haydovchi hisobini oching (haydovchi@olibket.demo).",
   "Xonadon oynasida “Chiqindi bor” → miqdorni tanlang (7-signal).",
   "Dispetcher oynasida talab 6/10 dan 7/10 ga real vaqtda o‘zgarishini kuzating.",
   "“Yig‘ish tavsiya etiladi” belgisi va sababini ko‘rsating.",
@@ -40,6 +41,9 @@ function Guide() {
       <p className="mt-2 rounded-lg bg-status-warn-soft p-3 text-sm text-status-warn">
         Bir vaqtda bir nechta rol bilan ishlash uchun alohida brauzer profillari yoki maxfiy oynalardan foydalaning. Barcha demo hisoblar paroli: <code>OlibKet-demo-2026</code>. Ma’lumotlar sintetik.
       </p>
+      <div className="mt-4"><GuidedDemo /></div>
+      <p className="mt-4 text-sm">A: 6/10 → 7/10. B: 3/10 va va’da o‘tgan — birinchi navbatda mavjud reysni qayta rejalashtiring. C: 6/10, A ga yaqin qo‘shimcha. Koordinatalar xayoliy namuna; haqiqiy xonadonlarni bildirmaydi.</p>
+      <p className="mt-2 text-sm text-status-warn">Bir maxfiy seansdagi bir nechta oyna bir hisobni ulashishi mumkin. “Izohli demo” amallari simulyatsiya, haqiqiy rollar orasidagi bajarilish isboti emas.</p>
       <ol className="mt-6 space-y-3">
         {steps.map((s, i) => (
           <li key={i} className="flex gap-3 rounded-lg border bg-card p-3">

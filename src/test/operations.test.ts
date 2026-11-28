@@ -1,0 +1,15 @@
+import { describe,expect,it } from 'vitest';
+import { csvCell,filterRows,filterRequests,filterTickets,localDay,reportMetrics,rowsCsv,type OperationalRow,type ReportFilters } from '@/lib/operations';
+const row:OperationalRow={household_id:'h7',house_number:'7',street_id:'A',street:'Namuna A',route_id:'r',driver_id:'d',driver:'Driver',planned_start_at:'2026-11-28T14:00:00Z',planned_end_at:'2026-11-28T16:00:00Z',route_status:'in_progress',delay_reason:null,is_demo:true,event_id:'e',driver_outcome:'collected',household_response:'pending',driver_recorded_at:'2026-11-28T19:30:00+05:00',household_responded_at:null,driver_note:null};
+const filters:ReportFilters={from:'2026-11-28',to:'2026-11-28',street:'all',driver:'all',route:'all',outcome:'all',confirmation:'all',complaint:'all',data:'all'};
+describe('operational report rules',()=>{
+ it('counts driver collection separately from explicit household confirmation',()=>{const m=reportMetrics([row],[]);expect(m.driver_collected).toBe(1);expect(m.household_confirmed).toBe(0);expect(m.pending).toBe(1);});
+ it('does not count no-response after 72 hours as confirmed',()=>{const m=reportMetrics([{...row,household_response:'no_response'}],[]);expect(m.no_response).toBe(1);expect(m.household_confirmed).toBe(0);});
+ it('keeps disputed collection separate from confirmed service',()=>{const m=reportMetrics([{...row,household_response:'disputed'}],[]);expect(m.disputed).toBe(1);expect(m.household_confirmed).toBe(0);});
+ it('compares collection window as instants, not formatted strings',()=>expect(reportMetrics([row],[]).collected_on_time).toBe(1));
+ it('assigns dates in Asia/Tashkent',()=>expect(localDay('2026-11-27T19:30:00Z')).toBe('2026-11-28'));
+ it('exports exactly the selected operational rows',()=>{const selected=filterRows({rows:[row,{...row,household_id:'h8',house_number:'8',is_demo:false}],tickets:[]},{...filters,data:'demo'});expect(selected).toHaveLength(1);expect(rowsCsv(selected,[]).split('\r\n')).toHaveLength(2);expect(rowsCsv(selected,[])).toContain('"7"');});
+ it('includes unassigned requests in selected street totals',()=>{const requests=[{id:'w',household_id:'h7',street_id:'A',route_id:null,driver_id:null,created_at:'2026-11-28T10:00:00Z',is_demo:true}];expect(filterRequests({rows:[],tickets:[],requests},{...filters,street:'A'})).toHaveLength(1);expect(filterRequests({rows:[],tickets:[],requests},{...filters,street:'B'})).toHaveLength(0);});
+ it('includes a street complaint without any collection event',()=>{const tickets=[{id:'t',ticket_number:1,household_id:'h7',street_id:'A',route_id:null,status:'new',created_at:'2026-11-28T10:00:00Z',is_demo:true}];expect(filterTickets({rows:[],tickets},{...filters,street:'A'})).toHaveLength(1);expect(filterTickets({rows:[],tickets},{...filters,street:'B'})).toHaveLength(0);});
+ it('neutralizes spreadsheet formulas including leading whitespace',()=>{expect(csvCell(' =HYPERLINK("bad")')).toBe('"\' =HYPERLINK(""bad"")"');expect(csvCell('@SUM(1)')).toBe('"\'@SUM(1)"');});
+});

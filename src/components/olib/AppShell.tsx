@@ -8,11 +8,11 @@ import { LogoMark } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: "/uy" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
+type NavItem = { to: "/sozlamalar" | "/uy" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
 const nav: Record<Role, NavItem[]> = {
   household: [{ to: "/uy", label: "Mening uyim" }, { to: "/hisob", label: "Hisob va to‘lovlar" }],
   driver: [{ to: "/haydovchi", label: "Bugungi yo‘nalish" }],
-  dispatcher: [{ to: "/dispetcher", label: "Boshqaruv" }, { to: "/hisobotlar", label: "Hisobotlar" }, { to: "/yoriqnoma", label: "Namoyish yo‘riqnomasi" }],
+  dispatcher: [{ to: "/dispetcher", label: "Boshqaruv" }, {to:"/sozlamalar",label:"Sozlamalar"}, { to: "/hisobotlar", label: "Hisobotlar" }, { to: "/yoriqnoma", label: "Namoyish yo‘riqnomasi" }],
 };
 const homeOf: Record<Role, "/uy" | "/haydovchi" | "/dispetcher"> = { household: "/uy", driver: "/haydovchi", dispatcher: "/dispetcher" };
 
@@ -94,9 +94,9 @@ export function AppShell({ role, children, wide = false }: { role: Role; childre
 
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5">
+    <section className="border-t pt-4 sm:pt-5">
       <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <h2 className="truncate font-display text-base font-bold">{title}</h2>
+        <h2 className="font-display text-base font-bold">{title}</h2>
         {action}
       </div>
       {children}

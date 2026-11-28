@@ -7,6 +7,9 @@ import {
   Map as MapIcon, RotateCcw, Route as RouteIcon, Timer, Trash2, Truck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ExecutionPanel } from "@/components/olib/ExecutionPanel";
+import { ServiceTickets } from "@/components/olib/ServiceTickets";
+import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { AppShell, Section } from "@/components/olib/AppShell";
 import { StatusBadge, deriveStatus, type HouseStatus } from "@/components/olib/StatusBadge";
 import { HouseMap, type MapHouse } from "@/components/olib/HouseMap";
@@ -20,9 +23,9 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { recommend, thresholdCount, type StreetDemandRow } from "@/lib/demand";
+import { recommend, thresholdCount, nearbyStreets, type StreetDemandRow } from "@/lib/demand";
 import {
-  daysSince, disputeStatusLabel, errorMessage, fmtDateTime, fmtWindow, isoToTashkentLocal, outcomeLabel, responseLabel, routeStatusLabel, tashkentLocalToIso,
+  amountLabel, daysSince, disputeStatusLabel, errorMessage, fmtDateTime, fmtWindow, isoToTashkentLocal, outcomeLabel, responseLabel, routeStatusLabel, tashkentLocalToIso,
 } from "@/lib/format";
 
 export const Route = createFileRoute("/dispetcher")({
@@ -63,7 +66,7 @@ function Dispatcher() {
     queryKey: ["disp-houses"],
     queryFn: async () => {
       const { data, error } = await supabase.from("households")
-        .select("id, street_id, house_number, resident_count, latitude, longitude, last_household_confirmed_collection_at, waste_requests(status, created_at, estimated_amount), collection_events(household_response, driver_outcome, driver_recorded_at), disputes(status)")
+        .select("id, street_id, house_number, resident_count, latitude, longitude, last_household_confirmed_collection_at, waste_requests(id,status, created_at, estimated_amount), collection_events(household_response, driver_outcome, driver_recorded_at), disputes(status)")
         .eq("active", true);
       if (error) throw error;
       return data ?? [];
@@ -71,6 +74,8 @@ function Dispatcher() {
   });
 
   const [scheduleFor, setScheduleFor] = useState<string[] | null>(null);
+  const [streetFilter,setStreetFilter] = useState("all");
+  const [detail,setDetail] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
 
   const s = summary.data;
@@ -83,20 +88,24 @@ function Dispatcher() {
     { label: "Kechikayotgan yo‘nalishlar", value: s?.["delayed_routes"], Icon: AlertOctagon },
   ];
 
-  const houseRows = useMemo(() => (houses.data ?? []).map((h) => {
+  const allHouseRows = useMemo(() => (houses.data ?? []).map((h) => {
     const active = h.waste_requests.find((w) => ["open", "assigned", "awaiting_confirmation", "disputed"].includes(w.status));
     const latest = [...h.collection_events].sort((a, b) => b.driver_recorded_at.localeCompare(a.driver_recorded_at))[0];
     const status: HouseStatus = deriveStatus({ activeRequestStatus: active?.status ?? null, latestEventResponse: latest?.household_response ?? null, hasOpenDispute: h.disputes.some((d) => d.status !== "resolved") });
     return { ...h, active, latest, status };
   }).sort((a, b) => Number(a.house_number) - Number(b.house_number)), [houses.data]);
 
-  const mapHouses: MapHouse[] = houseRows.filter((h) => h.latitude != null && h.longitude != null).map((h) => ({
-    id: h.id, label: h.house_number, lat: h.latitude!, lng: h.longitude!, status: h.status,
-    detail: h.active ? `So‘rov: ${daysSince(h.active.created_at)} kun oldin` : h.latest ? `Oxirgi yozuv: ${fmtDateTime(h.latest.driver_recorded_at)}` : "Yozuv yo‘q",
-  }));
+  const houseRows = allHouseRows.filter(h=>streetFilter==='all'||h.street_id===streetFilter);
+  const mapHouses: MapHouse[] = houseRows.flatMap(h => {
+    if(h.latitude == null || h.longitude == null) return [];
+    const d=demand.data?.find(s=>s.street_id===h.street_id);
+    return [{id:h.id,label:h.house_number,street:d?.name??'Ko‘cha',lat:h.latitude,lng:h.longitude,status:h.status,detail:h.active?`So‘rov: ${daysSince(h.active.created_at)} kun oldin`:'Faol so‘rov yo‘q',amount:h.active?amountLabel[h.active.estimated_amount]??'—':'—',window:d?.next_route_id?fmtWindow(d.next_route_start,d.next_route_end):'Rejalashtirilmagan'}];
+  });
+  const detailHouse=allHouseRows.find(h=>h.id===detail);
 
   return (
     <div className="space-y-6">
+      <GuidedDemo />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-extrabold">Dispetcher boshqaruvi</h1>
@@ -104,6 +113,7 @@ function Dispatcher() {
         </div>
       </div>
 
+      <ExecutionPanel onSchedule={street=>setScheduleFor([street])}/>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {cards.map(({ label, value, Icon }) => (
           <div key={label} className="rounded-xl border bg-card p-4 shadow-[var(--shadow-card)]">
@@ -114,7 +124,8 @@ function Dispatcher() {
         ))}
       </div>
 
-      <Section title="Ko‘cha talabi va tavsiyalar">
+      <div data-demo="demand"><Section title="Ko‘cha talabi va tavsiyalar">
+        <p className="mb-3 text-xs text-muted-foreground">15 kun — pilot kutish sozlamasi, qonuniy me’yor emas. Avvalroq berilgan va’da ustuvor.</p>
         {demand.isLoading && <Loader2 className="size-5 animate-spin text-muted-foreground" />}
         {demand.isError && <p className="text-sm text-destructive">{errorMessage(demand.error)}</p>}
         {demand.data?.length === 0 && <p className="text-sm text-muted-foreground">Faol ko‘chalar yo‘q</p>}
@@ -146,19 +157,22 @@ function Dispatcher() {
                     <Button disabled={!!d.next_route_id || d.unscheduled_households === 0 && !rec.recommended} onClick={() => setScheduleFor([d.street_id])}>
                       <CalendarPlus /> Rejalashtirish
                     </Button>
+                    {nearbyStreets(d,demand.data??[]).map(n=><p key={n.street_id} className="text-xs text-muted-foreground">{n.name}: Yaqin ko‘cha — shu yo‘nalishga qo‘shish mumkin.</p>)}
                   </div>
                 </div>
               </div>
             );
           })}
         </div>
-      </Section>
+      </Section></div>
 
       <Section title="Xonadonlar" action={
         <Tabs value={view} onValueChange={(v) => setView(v as "list" | "map")}>
           <TabsList><TabsTrigger value="list"><List className="size-4" /> Ro‘yxat</TabsTrigger><TabsTrigger value="map"><MapIcon className="size-4" /> Xarita</TabsTrigger></TabsList>
         </Tabs>
       }>
+        <p className="mb-3 font-semibold text-status-warn">Demo hudud — manzillar va koordinatalar namuna uchun.</p>
+        <Select value={streetFilter} onValueChange={setStreetFilter}><SelectTrigger className="mb-3 w-full sm:w-72" aria-label="Ko‘cha filtri"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Barcha ko‘chalar</SelectItem>{demand.data?.map(d=><SelectItem key={d.street_id} value={d.street_id}>{d.name}</SelectItem>)}</SelectContent></Select>
         <div className="mb-3 flex flex-wrap gap-2" aria-label="Holat belgilari">
           {(["red", "yellow", "green", "gray", "disputed"] as const).map((st) => <StatusBadge key={st} status={st} />)}
         </div>
@@ -167,11 +181,11 @@ function Dispatcher() {
             {houses.isError && <p className="text-sm text-destructive">{errorMessage(houses.error)}</p>}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3">Uy</th><th className="pr-3">Holat</th><th className="pr-3">So‘rov</th><th className="pr-3">Oxirgi haydovchi yozuvi</th><th>Xonadon tasdig‘i</th></tr></thead>
+                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3">Ko‘cha / uy</th><th className="pr-3">Holat</th><th className="pr-3">So‘rov</th><th className="pr-3">Oxirgi haydovchi yozuvi</th><th>Xonadon tasdig‘i</th></tr></thead>
                 <tbody>
                   {houseRows.map((h) => (
                     <tr key={h.id} className="border-b last:border-0" data-testid={`house-${h.house_number}`}>
-                      <td className="py-2 pr-3 font-semibold">{h.house_number}</td>
+                      <td className="py-2 pr-3 font-semibold"><Button variant="link" onClick={()=>setDetail(h.id)}>{demand.data?.find(s=>s.street_id===h.street_id)?.name}, {h.house_number}-uy</Button></td>
                       <td className="pr-3"><StatusBadge status={h.status} /></td>
                       <td className="pr-3">{h.active ? `${daysSince(h.active.created_at)} kun oldin` : "—"}</td>
                       <td className="pr-3">{h.latest ? `${outcomeLabel[h.latest.driver_outcome]} · ${fmtDateTime(h.latest.driver_recorded_at)}` : "—"}</td>
@@ -182,17 +196,19 @@ function Dispatcher() {
               </table>
             </div>
           </TabsContent>
-          <TabsContent value="map">{view === "map" && <HouseMap houses={mapHouses} />}</TabsContent>
+          <TabsContent value="map">{view === "map" && <HouseMap houses={mapHouses} onOpen={setDetail} />}</TabsContent>
         </Tabs>
       </Section>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <RoutesPanel onChange={invalidate} />
+        <div id="reyslar" data-demo="routes"><RoutesPanel onChange={invalidate} /></div>
         <DisputesPanel onChange={invalidate} />
       </div>
 
-      <DemoControls onChange={invalidate} />
+      <ServiceTickets onSchedule={street=>setScheduleFor([street])}/>
+      <DemoControls onChange={()=>{invalidate();qc.invalidateQueries();}} />
 
+      <Dialog open={!!detailHouse} onOpenChange={o=>!o&&setDetail(null)}><DialogContent><DialogHeader><DialogTitle>{demand.data?.find(s=>s.street_id===detailHouse?.street_id)?.name}, {detailHouse?.house_number}-uy</DialogTitle><DialogDescription>Operatsion tafsilotlar · moliyaviy ma’lumot ko‘rsatilmaydi.</DialogDescription></DialogHeader>{detailHouse&&<div className="space-y-3"><StatusBadge status={detailHouse.status}/><p>So‘rov: {detailHouse.active?`${amountLabel[detailHouse.active.estimated_amount]} · ${fmtDateTime(detailHouse.active.created_at)}`:'Faol so‘rov yo‘q'}</p><p>Haydovchi: {detailHouse.latest?outcomeLabel[detailHouse.latest.driver_outcome]:'Yozuv yo‘q'}</p><Button onClick={()=>{setScheduleFor([detailHouse.street_id]);setDetail(null);}} disabled={!!demand.data?.find(s=>s.street_id===detailHouse.street_id)?.next_route_id}>Qayta yig‘ishni rejalashtirish</Button></div>}</DialogContent></Dialog>
       {scheduleFor && demand.data && (
         <ScheduleDialog initial={scheduleFor} streets={demand.data} onClose={() => setScheduleFor(null)} onDone={() => { setScheduleFor(null); invalidate(); }} />
       )}
@@ -251,7 +267,7 @@ function ScheduleDialog({ initial, streets, onClose, onDone }: { initial: string
     onSuccess: () => { toast.success("Yo‘nalish saqlandi. Xonadonlar va haydovchiga xabar yuborildi."); onDone(); },
     onError: (e) => toast.error(errorMessage(e), { action: { label: "Qayta urinish", onClick: () => save.mutate() } }),
   });
-  const move = (i: number, d: -1 | 1) => setSelected((arr) => { const a = [...arr]; const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j]!, a[i]!]; return a; });
+  const move = (i: number, d: -1 | 1) => setSelected((arr) => { const a = [...arr]; const j = i + d; if (j < 0 || j >= a.length) return a; const left=a[i], right=a[j]; if(left===undefined||right===undefined)return a; a[i]=right; a[j]=left; return a; });
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -322,6 +338,7 @@ function ScheduleDialog({ initial, streets, onClose, onDone }: { initial: string
             </ul>
           )}
         </div>
+        {save.isError&&<p role="alert" className="text-sm text-destructive">{errorMessage(save.error)}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
           <Button disabled={save.isPending || !vehicle || !driver || !selected.length || !!timeError || !start || !end} onClick={() => save.mutate()}>
@@ -347,7 +364,8 @@ function RoutesPanel({ onChange }: { onChange: () => void }) {
   const [edit, setEdit] = useState<null | { id: string; vehicle: string; start: string; end: string }>(null);
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("reassign_route", { p_route: edit!.id, p_vehicle: edit!.vehicle, p_start: tashkentLocalToIso(edit!.start), p_end: tashkentLocalToIso(edit!.end) });
+      if(!edit) throw new Error("Reys tanlang");
+      const { error } = await supabase.rpc("reassign_route", { p_route: edit.id, p_vehicle: edit.vehicle, p_start: tashkentLocalToIso(edit.start), p_end: tashkentLocalToIso(edit.end) });
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Yangi jadval tasdiqlandi. Xonadonlarga xabar yuborildi."); setEdit(null); onChange(); staff.refetch(); },
@@ -422,7 +440,8 @@ function DisputesPanel({ onChange }: { onChange: () => void }) {
   const [reopen, setReopen] = useState(true);
   const upd = useMutation({
     mutationFn: async (status: "in_review" | "resolved") => {
-      const { error } = await supabase.rpc("update_dispute", { p_dispute: open!, p_status: status, p_follow_up: followUp, p_resolution: resolution, p_reopen: reopen });
+      if(!open) throw new Error("E’tiroz tanlang");
+      const { error } = await supabase.rpc("update_dispute", { p_dispute: open, p_status: status, p_follow_up: followUp, p_resolution: resolution, p_reopen: reopen });
       if (error) throw error;
     },
     onSuccess: () => { toast.success("E’tiroz yangilandi"); setOpen(null); setFollowUp(""); setResolution(""); onChange(); },
@@ -480,6 +499,7 @@ function DisputesPanel({ onChange }: { onChange: () => void }) {
 }
 
 function DemoControls({ onChange }: { onChange: () => void }) {
+  const [confirmReset,setConfirmReset]=useState(false);
   const run = useMutation({
     mutationFn: async (fn: "demo_reset" | "demo_signal_house7" | "demo_simulate_72h" | "demo_overdue_case") => {
       const { error } = await supabase.rpc(fn);
@@ -488,7 +508,7 @@ function DemoControls({ onChange }: { onChange: () => void }) {
     },
     onSuccess: (fn) => {
       toast.success({ demo_reset: "Demo holati tiklandi", demo_signal_house7: "Simulyatsiya: 7-xonadon signal yubordi", demo_simulate_72h: "Simulyatsiya: 72 soat o‘tdi deb belgilandi", demo_overdue_case: "Simulyatsiya: kutish muddati o‘tgan so‘rov" }[fn]);
-      onChange();
+      setConfirmReset(false); onChange();
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -501,10 +521,12 @@ function DemoControls({ onChange }: { onChange: () => void }) {
   return (
     <section className="rounded-xl border-2 border-dashed border-status-warn/50 bg-status-warn-soft/50 p-5">
       <h2 className="flex items-center gap-2 font-display font-bold text-status-warn"><FlaskConical className="size-5" /> Demo boshqaruvi (simulyatsiya)</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Faqat “Namuna ko‘chasi — demo” yozuvlariga ta’sir qiladi. Tizim soati o‘zgarmaydi. Har bir amal audit tarixiga yoziladi.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Faqat uchta sintetik demo ko‘chaning yozuvlariga ta’sir qiladi. Tizim soati o‘zgarmaydi. Har bir amal audit tarixiga yoziladi.</p>
+      <Dialog open={confirmReset} onOpenChange={setConfirmReset}><DialogContent><DialogHeader><DialogTitle>Demo holatini tiklash?</DialogTitle><DialogDescription>Faqat sintetik demo yozuvlari tiklanadi: A 6/10, B 3/10 va o‘tgan va’da, C 6/10. Haqiqiy ma’lumotlar va audit tarixi saqlanadi.</DialogDescription></DialogHeader>{run.isError&&<p role="alert" className="text-destructive">{errorMessage(run.error)}</p>}<DialogFooter><Button variant="outline" onClick={()=>setConfirmReset(false)}>Bekor qilish</Button><Button disabled={run.isPending} onClick={()=>run.mutate("demo_reset")}>Faqat demo yozuvlarini tiklash</Button></DialogFooter></DialogContent></Dialog>
+      {run.isError&&<p role="alert" className="text-destructive">{errorMessage(run.error)}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {items.map(({ fn, label, Icon }) => (
-          <Button key={fn} variant="outline" disabled={run.isPending} onClick={() => run.mutate(fn)}>
+          <Button key={fn} variant="outline" disabled={run.isPending} onClick={() => fn === "demo_reset" ? setConfirmReset(true) : run.mutate(fn)}>
             {run.isPending && run.variables === fn ? <Loader2 className="animate-spin" /> : <Icon />} {label}
           </Button>
         ))}

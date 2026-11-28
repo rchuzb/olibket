@@ -1,59 +1,59 @@
 import { useEffect, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import "leaflet/dist/leaflet.css";
+import { Button } from "@/components/ui/button";
 import type { HouseStatus } from "./StatusBadge";
 import { statusLabel } from "./StatusBadge";
 
-export type MapHouse = { id: string; label: string; lat: number; lng: number; status: HouseStatus; detail: string };
-const color: Record<HouseStatus, string> = { red: "#c0392b", yellow: "#b7791f", green: "#2f855a", gray: "#718096", disputed: "#c05621" };
-const glyph: Record<HouseStatus, string> = { red: "!", yellow: "?", green: "✓", gray: "–", disputed: "⚠" };
-
-export function HouseMap({ houses }: { houses: MapHouse[] }) {
+export type MapHouse = { id: string; label: string; street: string; lat: number; lng: number; status: HouseStatus; detail: string; amount: string; window: string };
+export function HouseMap({ houses, onOpen }: { houses: MapHouse[]; onOpen: (id: string) => void }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
-  const layerRef = useRef<import("leaflet").LayerGroup | null>(null);
+  const current = useRef({ houses, onOpen });
+  current.current = { houses, onOpen };
   const [tileError, setTileError] = useState(false);
-
+  const redraw = useRef<(() => void) | null>(null);
   useEffect(() => {
     let cancelled = false;
+    const roots: Root[] = [];
     (async () => {
       const L = (await import("leaflet")).default;
-      if (cancelled || !el.current || mapRef.current) return;
-      const map = L.map(el.current, { scrollWheelZoom: false }).setView([41.3111, 69.2797], 17);
-      const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" });
-      let errors = 0;
-      tiles.on("tileerror", () => { errors++; if (errors > 3) setTileError(true); });
-      tiles.addTo(map);
+      if (cancelled || !el.current) return;
+      const map = L.map(el.current, { scrollWheelZoom: false });
       mapRef.current = map;
-      layerRef.current = L.layerGroup().addTo(map);
-      draw(L);
+      const layer = L.layerGroup().addTo(map);
+      let errors = 0;
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).on("tileerror", () => { if (++errors > 3) setTileError(true); }).addTo(map);
+      const draw = () => {
+        roots.splice(0).forEach(r => r.unmount()); layer.clearLayers();
+        const { houses: hs, onOpen: open } = current.current;
+        if (map.getZoom() < 16) {
+          const groups = new Map<string, MapHouse[]>();
+          hs.forEach(h => groups.set(h.street, [...(groups.get(h.street) ?? []), h]));
+          groups.forEach((group, street) => {
+            const center = L.latLng(group.reduce((s,h) => s+h.lat,0)/group.length, group.reduce((s,h) => s+h.lng,0)/group.length);
+            const node = document.createElement("div"); node.className="house-cluster"; node.textContent=String(group.length); node.setAttribute("aria-label", `${street}: ${group.length} xonadon`);
+            L.marker(center,{ icon:L.divIcon({html:node,className:"",iconSize:[36,36]}) }).bindTooltip(street).on("click",()=>map.fitBounds(group.map(h=>[h.lat,h.lng] as [number,number]),{padding:[35,35],maxZoom:18})).addTo(layer);
+          });
+          return;
+        }
+        hs.forEach(h => {
+          const node=document.createElement("div"); node.className=`house-marker house-marker-${h.status}`; node.textContent=h.label; node.setAttribute("aria-label",`${h.street}, ${h.label}-uy: ${statusLabel(h.status)}`);
+          if(h.status==='disputed'){const badge=document.createElement('span');badge.className='house-warning';badge.textContent='⚠';node.append(badge);}
+          const popup=document.createElement("div"); const root=createRoot(popup); roots.push(root);
+          root.render(<div className="space-y-2 font-sans text-sm"><strong>{h.street}, {h.label}-uy</strong><p>{statusLabel(h.status)}</p><p>{h.detail}</p><p>Miqdor: {h.amount}</p><p>Keyingi yig‘ish: {h.window}</p><Button size="sm" onClick={()=>open(h.id)}>Operatsion tafsilotlar</Button></div>);
+          L.marker([h.lat,h.lng],{icon:L.divIcon({html:node,className:"",iconSize:[30,30]})}).bindPopup(popup).addTo(layer);
+        });
+      };
+      redraw.current=draw; map.on("zoomend",draw);
+      const hs=current.current.houses;
+      if(hs.length) map.fitBounds(hs.map(h=>[h.lat,h.lng] as [number,number]),{padding:[35,35],maxZoom:18}); else map.setView([40.126,67.838],16);
+      draw();
     })();
-    return () => { cancelled = true; mapRef.current?.remove(); mapRef.current = null; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { cancelled=true; redraw.current=null; roots.splice(0).forEach(r=>r.unmount()); mapRef.current?.remove(); mapRef.current=null; };
   }, []);
-
-  const draw = (L: typeof import("leaflet")) => {
-    const layer = layerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-    houses.forEach((h) => {
-      const icon = L.divIcon({
-        className: "",
-        html: `<div style="background:${color[h.status]};color:#fff;border:2px solid #fff;border-radius:9999px;width:30px;height:30px;display:grid;place-items:center;font:700 12px Inter,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)" aria-label="${h.label}: ${statusLabel(h.status)}">${h.label}<span style="position:absolute;margin:-26px -26px 0 0;font-size:10px;background:#fff;color:${color[h.status]};border-radius:9999px;width:14px;height:14px;display:grid;place-items:center">${glyph[h.status]}</span></div>`,
-        iconSize: [30, 30],
-      });
-      L.marker([h.lat, h.lng], { icon }).bindPopup(`<strong>${h.label}-uy</strong><br/>${statusLabel(h.status)}<br/>${h.detail}`).addTo(layer);
-    });
-  };
-
-  useEffect(() => {
-    (async () => { const L = (await import("leaflet")).default; draw(L); })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [houses]);
-
-  return (
-    <div className="relative">
-      <div ref={el} className="h-80 w-full overflow-hidden rounded-lg border bg-muted" role="region" aria-label="Xonadonlar xaritasi" />
-      {tileError && <p className="mt-2 text-xs text-status-warn">Xarita plitalari yuklanmadi. Ro‘yxat ko‘rinishi to‘liq ishlaydi.</p>}
-    </div>
-  );
+  const selection = houses.map(h=>h.id).join(',');
+  useEffect(()=>{const map=mapRef.current;if(map && houses.length)map.fitBounds(houses.map(h=>[h.lat,h.lng] as [number,number]),{padding:[35,35],maxZoom:18});},[selection]);
+  useEffect(()=>{redraw.current?.();},[houses]);
+  return <div><div ref={el} className="h-80 w-full overflow-hidden rounded-lg border bg-muted" role="region" aria-label="Xonadonlar xaritasi" />{tileError && <p role="status" className="mt-2 text-sm text-status-warn">Xarita plitalari yuklanmadi. Ro‘yxat va rejalashtirish ishlashda davom etadi.</p>}</div>;
 }

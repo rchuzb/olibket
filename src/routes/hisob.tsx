@@ -63,6 +63,7 @@ function Billing({ hid }: { hid: string }) {
         <FlaskConical className="mt-0.5 size-5 shrink-0" />
         <p className="font-semibold">DEMO: haqiqiy qarzdorlik emas. Haqiqiy pul yechilmaydi.</p>
       </div>
+      <p className="text-sm text-muted-foreground">Rasmiy billing tizimiga ulanmagan.</p>
       <h1 className="font-display text-2xl font-extrabold">Hisob va to‘lovlar</h1>
       {q.isLoading && <Loader2 className="size-6 animate-spin text-muted-foreground" />}
       {q.isError && <p className="text-sm text-destructive">{errorMessage(q.error)}</p>}
@@ -70,11 +71,11 @@ function Billing({ hid }: { hid: string }) {
         <>
           <Section title="Sinov hisobi">
             <p className="text-sm text-muted-foreground">Hisob raqami (sintetik): <strong className="text-foreground">{q.data.account.account_number}</strong></p>
-            <p className="mt-2 font-display text-3xl font-extrabold">{fmtSum(q.data.account.balance_uzs)}</p>
+            <p className="mt-2 font-display text-3xl font-extrabold">{q.data.account.balance_uzs<0?`Sinov qarzdorligi: ${fmtSum(Math.abs(q.data.account.balance_uzs))}`:q.data.account.balance_uzs>0?`Sinov avans qoldig‘i: ${fmtSum(q.data.account.balance_uzs)}`:"Sinov hisobida qarzdorlik yo‘q."}</p>
             <p className="text-xs text-muted-foreground">Sintetik balans — rasmiy hisob-kitob tizimiga ulanmagan.</p>
           </Section>
           <Section title="Sinov to‘lovi">
-            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); pay.mutate(); }}>
+            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if(!pay.isPending&&Number.isInteger(amt)&&amt>0&&amt<=1000000)pay.mutate(); }}>
               <div className="space-y-1.5">
                 <Label htmlFor="amt">Summa (so‘m)</Label>
                 <Input id="amt" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
@@ -83,6 +84,8 @@ function Billing({ hid }: { hid: string }) {
                 <Switch checked={fail} onCheckedChange={setFail} /> Muvaffaqiyatsiz to‘lovni ko‘rsatish (simulyatsiya)
               </label>
               <p className="text-xs text-muted-foreground">Karta raqami yoki CVV so‘ralmaydi. Haqiqiy to‘lov tizimi ulanmagan.</p>
+              <p className="text-xs text-muted-foreground">Qarzdorlikdan ortiq summa sinov avans qoldig‘iga qo‘shiladi.</p>
+              {pay.isError&&<p role="alert" className="text-destructive">{errorMessage(pay.error)}</p>}
               <Button type="submit" size="lg" disabled={pay.isPending || !(amt > 0 && amt <= 1_000_000)}>
                 {pay.isPending && <Loader2 className="animate-spin" />} Sinov to‘lovi
               </Button>
@@ -114,7 +117,7 @@ function Billing({ hid }: { hid: string }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Receipt className="size-5" /> Demo kvitansiya</DialogTitle>
-            <DialogDescription>Haqiqiy pul o‘tkazilmadi. Bu faqat namoyish.</DialogDescription>
+            <DialogDescription>Haqiqiy pul o‘tkazilmadi. Bu faqat namoyish, rasmiy kvitansiya emas.</DialogDescription>
           </DialogHeader>
           {r && (
             <div className="space-y-1 text-sm">

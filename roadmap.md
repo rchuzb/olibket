@@ -1,0 +1,13 @@
+# OlibKet enhancements
+- [ ] 1. Fictional Jizzakh demo map, filtering, grouping, safe operational popups.
+- [ ] 2. Three-street synthetic scenario and priority rules.
+- [ ] 3. Guided real/simulated walkthrough and safe reset.
+- [ ] 4. Household next collection and factual timeline.
+- [ ] 5. Service complaints, follow-up, authorization and audit.
+- [ ] 6. Today’s execution metrics and filtered operational details.
+- [ ] 7. Operational setup and validated CSV import.
+- [ ] 8. Consistent report filters and safe CSV export.
+- [ ] 9. Explicit simulated billing.
+- [ ] 10. Notification quality and linked read/unread controls.
+- [ ] 11. Mobile/accessibility/error polish.
+- [ ] 12. Automated and authenticated browser verification; delivery notes.

@@ -14,6 +14,7 @@ import { Route as DispetcherRouteImport } from './routes/dispetcher'
 import { Route as HaydovchiRouteImport } from './routes/haydovchi'
 import { Route as HisobRouteImport } from './routes/hisob'
 import { Route as HisobotlarRouteImport } from './routes/hisobotlar'
+import { Route as SozlamalarRouteImport } from './routes/sozlamalar'
 import { Route as UyRouteImport } from './routes/uy'
 import { Route as YoriqnomaRouteImport } from './routes/yoriqnoma'
 import { Route as ApiPublicDemoSetupRouteImport } from './routes/api/public/demo-setup'
@@ -43,6 +44,11 @@ const HisobotlarRoute = HisobotlarRouteImport.update({
   path: '/hisobotlar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SozlamalarRoute = SozlamalarRouteImport.update({
+  id: '/sozlamalar',
+  path: '/sozlamalar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UyRoute = UyRouteImport.update({
   id: '/uy',
   path: '/uy',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
   '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
   '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
   '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
     | '/api/public/demo-setup'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
     | '/api/public/demo-setup'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
     | '/api/public/demo-setup'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   HaydovchiRoute: typeof HaydovchiRoute
   HisobRoute: typeof HisobRoute
   HisobotlarRoute: typeof HisobotlarRoute
+  SozlamalarRoute: typeof SozlamalarRoute
   UyRoute: typeof UyRoute
   YoriqnomaRoute: typeof YoriqnomaRoute
   ApiPublicDemoSetupRoute: typeof ApiPublicDemoSetupRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HisobotlarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sozlamalar': {
+      id: '/sozlamalar'
+      path: '/sozlamalar'
+      fullPath: '/sozlamalar'
+      preLoaderRoute: typeof SozlamalarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/uy': {
       id: '/uy'
       path: '/uy'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   HaydovchiRoute: HaydovchiRoute,
   HisobRoute: HisobRoute,
   HisobotlarRoute: HisobotlarRoute,
+  SozlamalarRoute: SozlamalarRoute,
   UyRoute: UyRoute,
   YoriqnomaRoute: YoriqnomaRoute,
   ApiPublicDemoSetupRoute: ApiPublicDemoSetupRoute,

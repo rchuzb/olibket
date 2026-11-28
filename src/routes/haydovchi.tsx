@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertOctagon, CheckCircle2, CircleSlash, Flag, Loader2, PackageMinus, Play, Trash2, Truck, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { AppShell, Section } from "@/components/olib/AppShell";
 import { useRealtimeInvalidate } from "@/components/olib/realtime";
 import { Button } from "@/components/ui/button";
@@ -64,10 +65,13 @@ function DriverView({ uid }: { uid: string }) {
 
   if (q.isLoading) return <div className="grid h-60 place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>;
   if (q.isError) return <Section title="Xatolik"><p className="text-sm text-destructive">{errorMessage(q.error)}</p><Button className="mt-3" onClick={() => q.refetch()}>Qayta yuklash</Button></Section>;
-  const { routes, households, events } = q.data!;
+  if(!q.data)return null;
+  const { routes, households, events } = q.data;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-demo="driver" id="reyslar">
+      <GuidedDemo />
+      {act.isError&&<p role="alert" className="text-sm text-destructive">{errorMessage(act.error)} — saqlanmadi.</p>}
       <h1 className="font-display text-2xl font-extrabold">Bugungi yo‘nalish</h1>
       {routes.length === 0 && <Section title="Yo‘nalish yo‘q"><p className="text-sm text-muted-foreground">Sizga hozircha yo‘nalish biriktirilmagan. Dispetcher biriktirganda bildirishnoma keladi.</p></Section>}
       {routes.map((r) => {
@@ -110,7 +114,7 @@ function DriverView({ uid }: { uid: string }) {
                           {ev && <span className="flex items-center gap-1 text-xs font-medium"><CheckCircle2 className="size-3.5 text-primary" /> {outcomeLabel[ev.driver_outcome]}</span>}
                         </div>
                         {!ev && started && (
-                          <div className="mt-2 grid grid-cols-2 gap-2">
+                          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <Button size="sm" disabled={act.isPending} onClick={() => record(r.id, h.id, "collected", "")}><CheckCircle2 /> Olib ketildi</Button>
                             <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => record(r.id, h.id, "not_presented", "")}><CircleSlash /> Chiqindi chiqarilmagan</Button>
                             <Button size="sm" variant="outline" onClick={() => setDlg({ kind: "outcome", route: r.id, household: h.id, outcome: "partial", label: "Qisman olindi" })}><PackageMinus /> Qisman olindi</Button>
@@ -137,7 +141,8 @@ function DriverView({ uid }: { uid: string }) {
               {dlg?.kind === "complete" && (dlg.unhandled > 0 ? `${dlg.unhandled} ta xonadon qayd etilmagan. Ular keyingi navbatga o‘tkaziladi — sababini yozing.` : "Barcha xonadonlar qayd etildi.")}
             </DialogDescription>
           </DialogHeader>
-          {!(dlg?.kind === "complete" && dlg.unhandled === 0) && <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />}
+          {!(dlg?.kind === "complete" && dlg.unhandled === 0) && <Textarea aria-label="Haydovchi izohi" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />}
+          {act.isError&&<p role="alert" className="text-destructive">{errorMessage(act.error)}</p>}
           <DialogFooter>
             <Button disabled={act.isPending || (!(dlg?.kind === "complete" && dlg.unhandled === 0) && note.trim().length < 3)} onClick={() => {
               if (!dlg) return;

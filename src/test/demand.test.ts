@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recommend, thresholdCount, type StreetDemandRow } from "@/lib/demand";
+import { recommend, nearbyStreets, thresholdCount, type StreetDemandRow } from "@/lib/demand";
 
 const now = new Date("2026-11-27T12:00:00Z").getTime();
 const base: StreetDemandRow = {
@@ -27,7 +27,7 @@ describe("street demand", () => {
   });
   it("an already scheduled street is not recommended again", () => {
     const r = recommend({ ...base, demand_households: 8, unscheduled_households: 1, next_route_id: "r", next_route_status: "scheduled",
-      next_route_end: new Date(now + 3_600_000).toISOString() }, now);
+      next_route_end: new Date(now + 2 * 86_400_000).toISOString() }, now);
     expect(r.recommended).toBe(false);
   });
   it("an overdue existing commitment is honored first regardless of threshold", () => {
@@ -35,5 +35,16 @@ describe("street demand", () => {
       next_route_end: new Date(now - 3_600_000).toISOString() }, now);
     expect(r.recommended).toBe(true);
     expect(r.priority).toBe(0);
+  });
+  it("an upcoming commitment takes priority ahead of threshold-only demand",()=>{
+    const promised=recommend({...base,next_route_id:'B',next_route_status:'scheduled',next_route_end:new Date(now+3_600_000).toISOString()},now);
+    expect(promised.priority).toBe(0.5);
+    expect(promised.priority).toBeLessThan(recommend({...base,demand_households:7},now).priority);
+  });
+  it("suggests nearby C as optional without declaring its 6/10 demand urgent",()=>{
+    const a={...base,street_id:'A',latitude:40.1348,longitude:67.8328};
+    const c={...base,street_id:'C',latitude:40.13535,longitude:67.8342};
+    expect(nearbyStreets(a,[a,c]).map(s=>s.street_id)).toEqual(['C']);
+    expect(recommend(c,now).recommended).toBe(false);
   });
 });

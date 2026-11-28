@@ -37,10 +37,11 @@ export function useMe() {
     queryKey: ["me", uid],
     enabled: !!uid,
     queryFn: async () => {
+      if(!uid) throw new Error("Hisobga kiring");
       const [roles, profile, members] = await Promise.all([
-        supabase.from("user_roles").select("role").eq("user_id", uid!),
-        supabase.from("profiles").select("full_name").eq("id", uid!).maybeSingle(),
-        supabase.from("household_members").select("household_id").eq("user_id", uid!),
+        supabase.from("user_roles").select("role").eq("user_id", uid),
+        supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle(),
+        supabase.from("household_members").select("household_id").eq("user_id", uid),
       ]);
       if (roles.error) throw roles.error;
       return {

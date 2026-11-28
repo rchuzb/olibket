@@ -53,6 +53,7 @@ export type Database = {
           household_responded_at: string | null
           household_response: Database["public"]["Enums"]["household_response"]
           id: string
+          is_demo: boolean
           route_id: string
           waste_request_id: string | null
         }
@@ -64,6 +65,7 @@ export type Database = {
           household_responded_at?: string | null
           household_response?: Database["public"]["Enums"]["household_response"]
           id?: string
+          is_demo?: boolean
           route_id: string
           waste_request_id?: string | null
         }
@@ -75,6 +77,7 @@ export type Database = {
           household_responded_at?: string | null
           household_response?: Database["public"]["Enums"]["household_response"]
           id?: string
+          is_demo?: boolean
           route_id?: string
           waste_request_id?: string | null
         }
@@ -180,6 +183,7 @@ export type Database = {
           follow_up_note: string | null
           household_id: string
           id: string
+          is_demo: boolean
           resolution_note: string | null
           resolved_at: string | null
           resolved_by: string | null
@@ -192,6 +196,7 @@ export type Database = {
           follow_up_note?: string | null
           household_id: string
           id?: string
+          is_demo?: boolean
           resolution_note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
@@ -204,6 +209,7 @@ export type Database = {
           follow_up_note?: string | null
           household_id?: string
           id?: string
+          is_demo?: boolean
           resolution_note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
@@ -254,6 +260,7 @@ export type Database = {
           active: boolean
           house_number: string
           id: string
+          is_demo: boolean
           last_household_confirmed_collection_at: string | null
           latitude: number | null
           longitude: number | null
@@ -264,6 +271,7 @@ export type Database = {
           active?: boolean
           house_number: string
           id?: string
+          is_demo?: boolean
           last_household_confirmed_collection_at?: string | null
           latitude?: number | null
           longitude?: number | null
@@ -274,6 +282,7 @@ export type Database = {
           active?: boolean
           house_number?: string
           id?: string
+          is_demo?: boolean
           last_household_confirmed_collection_at?: string | null
           latitude?: number | null
           longitude?: number | null
@@ -367,6 +376,27 @@ export type Database = {
         }
         Relationships: []
       }
+      operational_imports: {
+        Row: {
+          actor_user_id: string
+          created_at: string
+          id: string
+          result: Json
+        }
+        Insert: {
+          actor_user_id: string
+          created_at?: string
+          id: string
+          result: Json
+        }
+        Update: {
+          actor_user_id?: string
+          created_at?: string
+          id?: string
+          result?: Json
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -387,6 +417,46 @@ export type Database = {
           phone?: string | null
         }
         Relationships: []
+      }
+      route_households: {
+        Row: {
+          household_id: string
+          route_id: string
+          street_id: string
+        }
+        Insert: {
+          household_id: string
+          route_id: string
+          street_id: string
+        }
+        Update: {
+          household_id?: string
+          route_id?: string
+          street_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "route_households_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "route_households_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "route_households_street_id_fkey"
+            columns: ["street_id"]
+            isOneToOne: false
+            referencedRelation: "streets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       route_streets: {
         Row: {
@@ -432,6 +502,7 @@ export type Database = {
           driver_id: string
           id: string
           idempotency_key: string | null
+          is_demo: boolean
           planned_end_at: string
           planned_start_at: string
           status: Database["public"]["Enums"]["route_status"]
@@ -447,6 +518,7 @@ export type Database = {
           driver_id: string
           id?: string
           idempotency_key?: string | null
+          is_demo?: boolean
           planned_end_at: string
           planned_start_at: string
           status?: Database["public"]["Enums"]["route_status"]
@@ -462,6 +534,7 @@ export type Database = {
           driver_id?: string
           id?: string
           idempotency_key?: string | null
+          is_demo?: boolean
           planned_end_at?: string
           planned_start_at?: string
           status?: Database["public"]["Enums"]["route_status"]
@@ -477,11 +550,121 @@ export type Database = {
           },
         ]
       }
+      service_tickets: {
+        Row: {
+          category: string
+          collection_event_id: string | null
+          created_at: string
+          description: string
+          dispute_id: string | null
+          follow_up_route_id: string | null
+          household_id: string
+          id: string
+          idempotency_key: string
+          is_demo: boolean
+          latest_update: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          responsible_team: string
+          route_id: string | null
+          status: string
+          ticket_number: number
+          updated_at: string
+          waste_request_id: string | null
+        }
+        Insert: {
+          category?: string
+          collection_event_id?: string | null
+          created_at?: string
+          description: string
+          dispute_id?: string | null
+          follow_up_route_id?: string | null
+          household_id: string
+          id?: string
+          idempotency_key?: string
+          is_demo?: boolean
+          latest_update?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          responsible_team?: string
+          route_id?: string | null
+          status?: string
+          ticket_number?: never
+          updated_at?: string
+          waste_request_id?: string | null
+        }
+        Update: {
+          category?: string
+          collection_event_id?: string | null
+          created_at?: string
+          description?: string
+          dispute_id?: string | null
+          follow_up_route_id?: string | null
+          household_id?: string
+          id?: string
+          idempotency_key?: string
+          is_demo?: boolean
+          latest_update?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          responsible_team?: string
+          route_id?: string | null
+          status?: string
+          ticket_number?: never
+          updated_at?: string
+          waste_request_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_tickets_collection_event_id_fkey"
+            columns: ["collection_event_id"]
+            isOneToOne: false
+            referencedRelation: "collection_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tickets_dispute_id_fkey"
+            columns: ["dispute_id"]
+            isOneToOne: true
+            referencedRelation: "disputes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tickets_follow_up_route_id_fkey"
+            columns: ["follow_up_route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tickets_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tickets_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tickets_waste_request_id_fkey"
+            columns: ["waste_request_id"]
+            isOneToOne: false
+            referencedRelation: "waste_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       streets: {
         Row: {
           active: boolean
           created_at: string
           demand_threshold_percent: number
+          demo_code: string | null
           id: string
           is_demo: boolean
           last_completed_collection_at: string | null
@@ -490,11 +673,14 @@ export type Database = {
           maximum_wait_days: number
           name: string
           neighborhood: string
+          preparation_instruction_confirmed: boolean
+          preparation_lead_minutes: number
         }
         Insert: {
           active?: boolean
           created_at?: string
           demand_threshold_percent?: number
+          demo_code?: string | null
           id?: string
           is_demo?: boolean
           last_completed_collection_at?: string | null
@@ -503,11 +689,14 @@ export type Database = {
           maximum_wait_days?: number
           name: string
           neighborhood?: string
+          preparation_instruction_confirmed?: boolean
+          preparation_lead_minutes?: number
         }
         Update: {
           active?: boolean
           created_at?: string
           demand_threshold_percent?: number
+          demo_code?: string | null
           id?: string
           is_demo?: boolean
           last_completed_collection_at?: string | null
@@ -516,6 +705,8 @@ export type Database = {
           maximum_wait_days?: number
           name?: string
           neighborhood?: string
+          preparation_instruction_confirmed?: boolean
+          preparation_lead_minutes?: number
         }
         Relationships: []
       }
@@ -570,6 +761,7 @@ export type Database = {
           estimated_amount: Database["public"]["Enums"]["waste_amount"]
           household_id: string
           id: string
+          is_demo: boolean
           status: Database["public"]["Enums"]["request_status"]
         }
         Insert: {
@@ -580,6 +772,7 @@ export type Database = {
           estimated_amount: Database["public"]["Enums"]["waste_amount"]
           household_id: string
           id?: string
+          is_demo?: boolean
           status?: Database["public"]["Enums"]["request_status"]
         }
         Update: {
@@ -590,6 +783,7 @@ export type Database = {
           estimated_amount?: Database["public"]["Enums"]["waste_amount"]
           household_id?: string
           id?: string
+          is_demo?: boolean
           status?: Database["public"]["Enums"]["request_status"]
         }
         Relationships: [
@@ -669,6 +863,7 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
       }
+      _seed_demo_commitment: { Args: never; Returns: undefined }
       complete_route: {
         Args: { p_note: string; p_route: string }
         Returns: undefined
@@ -697,8 +892,17 @@ export type Database = {
         Returns: boolean
       }
       household_sees_route: { Args: { _route: string }; Returns: boolean }
+      import_households: {
+        Args: { p_key: string; p_rows: Json }
+        Returns: Json
+      }
       is_household_member: { Args: { _household: string }; Returns: boolean }
+      manage_operational: {
+        Args: { p_data: Json; p_kind: string }
+        Returns: string
+      }
       mark_notifications_read: { Args: { p_ids: string[] }; Returns: undefined }
+      operational_dataset: { Args: never; Returns: Json }
       operational_report: {
         Args: { p_from: string; p_to: string }
         Returns: Json
@@ -740,6 +944,10 @@ export type Database = {
         }
         Returns: string
       }
+      send_route_update: {
+        Args: { p_key: string; p_message: string; p_route: string }
+        Returns: undefined
+      }
       start_route: { Args: { p_route: string }; Returns: undefined }
       street_demand: {
         Args: never
@@ -763,6 +971,18 @@ export type Database = {
           unscheduled_households: number
         }[]
       }
+      submit_service_ticket: {
+        Args: {
+          p_category: string
+          p_description: string
+          p_event: string
+          p_household: string
+          p_key: string
+          p_request: string
+          p_route: string
+        }
+        Returns: string
+      }
       submit_waste_request: {
         Args: {
           p_amount: Database["public"]["Enums"]["waste_amount"]
@@ -777,6 +997,16 @@ export type Database = {
           p_reopen: boolean
           p_resolution: string
           p_status: Database["public"]["Enums"]["dispute_status"]
+        }
+        Returns: undefined
+      }
+      update_service_ticket: {
+        Args: {
+          p_followup: string
+          p_resolution: string
+          p_status: string
+          p_ticket: string
+          p_update: string
         }
         Returns: undefined
       }
