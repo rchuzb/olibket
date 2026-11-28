@@ -1,15 +1,13 @@
-# OlibKet enhancements
-- [x] 1. Fictional Jizzakh demo map, filtering, grouping, safe operational popups.
-- [x] 2. Three-street synthetic scenario and priority rules.
-- [x] 3. Guided real/simulated walkthrough and safe reset.
-- [x] 4. Household next collection and factual timeline.
-- [x] 5. Service complaints, follow-up, authorization and audit.
-- [x] 6. Today’s execution metrics and filtered operational details.
-- [x] 7. Operational setup and validated CSV import.
-- [x] 8. Consistent report filters and safe CSV export.
-- [x] 9. Explicit simulated billing.
-- [x] 10. Notification quality and linked read/unread controls.
-- [x] 11. Mobile/accessibility/error polish.
-- [x] 12. Automated tests and central authenticated browser workflow; delivery notes.
+# OlibKet corrective fixes (round 3)
+- [x] P1 Shared delay definitions, consistent cards
+- [x] P2 Separate stop execution states from household response
+- [x] P3 Request ↔ route stop linking, honest household card
+- [x] P4 Lifecycle + timeliness, contextual street actions
+- [x] P5 Driver/vehicle start conflicts server-side
+- [x] P6 Dispatcher tabs, attention list, route numbers, search/sort/pagination
+- [x] P7 Driver active-stop UI, corrections, unsent-retry
+- [x] P8 Household screen order, address card, complaint auto-context
+- [x] P9 Map labels / show all / side details
+- [x] P10 Authorization boundaries checked; onboarding gaps documented in README
 
-Verification limits: the central three-role flow and 28 automated tests passed. The full 22-scenario acceptance matrix was not executed; no claim of complete acceptance coverage.
+Open (needs decisions/integrations): organization (multi-tenant) isolation, staff invitations, household account linking, access revocation, Telegram/SMS, real billing, durable offline queue.

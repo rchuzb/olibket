@@ -39,3 +39,8 @@ use the editor.
 - Model missed-service tickets independently and mirror collection disputes without altering original statements. Why: complaints can precede any collection attempt.
 - Parse household CSV with Papa Parse and validate again in atomic import RPCs. Why: quoted CSV, duplicates, retries and permissions need consistent enforcement.
 - Use CSS-token DOM map markers and geographic street grouping; popups render React nodes. Why: avoid injected HTML and misleading road-route claims.
+- Route delay/overdue/completed-late and stop execution states come only from src/lib/timeliness.ts (tested); dispatcher_summary mirrors the same SQL definitions. Why: cards and lists must never disagree.
+- New requests auto-link only to an unresolved route whose stop for that household has no collection event; otherwise dispatchers use assign_open_requests. Why: never attach new requests to already-serviced stops.
+- start_route serializes per driver and vehicle with advisory locks and refuses broken vehicles or a second in-progress route. Why: concurrent starts must not create conflicts.
+- Driver corrections go through correct_collection/review_correction into collection_corrections, keeping original values; answered events need dispatcher review. Why: confirmed history is never silently rewritten.
+- Show routes as routeNo(route_number) ("Reys №001"); UUIDs only in technical details. Why: human-readable identifiers.

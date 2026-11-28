@@ -30,3 +30,8 @@ Enhancements use additive migrations 0002–0006: preparation settings and three
 28 automated tests passed across demand, status, report filtering, CSV safety/import and routing. Browser checks passed for role sign-ins, reset, request persistence, A's 7/10 signal, B-first priority, C suggestion, A+C scheduling, household schedule update, driver collection, separate household confirmation, filtered map, report/setup rendering and simulated billing labels.
 
 The complete 22-scenario acceptance matrix was not executed. Breakdown/rescheduling, missed-service ticket transitions, import persistence, retry authorization and all notification variants still need dedicated end-to-end acceptance checks. Demo walkthrough/expiry and payments remain explicitly simulated; Telegram, real payments and official billing remain unconnected.
+
+## Onboarding and isolation gaps (not implemented)
+- Single service organization: there is no organization table yet, so dispatchers see all records. Multi-organization isolation needs a reviewed backfill before records are assigned to organizations.
+- No secure household-account linking, staff invitations or access-revocation UI. Roles are granted only by database administrators.
+- Demo accounts are limited to synthetic demo streets by role and household membership; demo controls only touch `is_demo` records.

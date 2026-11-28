@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { amountLabel, errorMessage, fmtDateTime, fmtWindow, outcomeLabel, requestStatusLabel, responseLabel, disputeStatusLabel } from "@/lib/format";
 import { thresholdCount } from "@/lib/demand";
+import { routeNo, routeTimeliness } from "@/lib/timeliness";
 
 export const Route = createFileRoute("/uy")({
   head: () => ({
@@ -125,23 +126,15 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
         {street?.next_route_start?<>
           <p className="mt-2 text-lg font-semibold">{fmtWindow(street.next_route_start,street.next_route_end)}</p>
           <p className="mt-1 text-sm">{street.next_route_status==='delayed'?'Yig‘ish kechikmoqda.':street.next_route_status==='in_progress'?'Haydovchi yo‘lga chiqdi.':'Holat: reys tasdiqlangan'}</p>
+          {(()=>{const nr=routes.find(r=>r.id===street.next_route_id);const served=events.some(e=>e.route_id===street.next_route_id);const covered=!!active&&active.assigned_route_id===street.next_route_id;const overdue=nr?routeTimeliness(nr).overdue:false;return <>
+            {nr&&<p className="text-sm text-muted-foreground">{routeNo(nr.route_number)}</p>}
+            <p className="mt-1 text-sm font-medium" data-testid="coverage">{!active?(served?'Bu reysda xonadoningiz allaqachon qayd etilgan.':'Hozir faol so‘rovingiz yo‘q — reys ko‘changizga keladi.'):covered?'Joriy so‘rovingiz shu reysga kiritilgan.':served?'Bu reysda xonadoningiz allaqachon qayd etilgan. Yangi so‘rovingiz keyingi yig‘ishga qoladi.':'Ko‘changizda reys mavjud, ammo yangi so‘rovingiz hali unga biriktirilmagan.'}</p>
+            {overdue&&<p className="text-sm text-status-warn">Va’da qilingan vaqt o‘tdi. Dispetcher yangi vaqtni tasdiqlashi kutilmoqda.</p>}
+          </>;})()}
           {street.next_route_status==='delayed'&&<p className="text-sm text-status-warn">{routes.find(r=>r.id===street.next_route_id)?.delay_reason} · Yangi tasdiqlangan vaqt kutilmoqda.</p>}
           {h.streets?.preparation_instruction_confirmed&&street.next_route_status!=='delayed'&&<p className="mt-2 text-sm">Chiqindini {fmtDateTime(new Date(new Date(street.next_route_start).getTime()-h.streets.preparation_lead_minutes*60000).toISOString())} gacha kelishilgan yig‘ish joyiga chiqaring.</p>}
         </>:<><p className="mt-2 font-medium">Hozircha rejalashtirilmagan.</p><p className="mt-1 text-sm text-muted-foreground">Ko‘cha talabi: {street?.demand_households??0}/{street?.active_households??0}. Reys tasdiqlangach bildirishnoma yuboriladi.</p></>}
       </div>
-      {pendingEvent && (
-        <div className="rounded-xl border-2 border-status-yellow/40 bg-status-yellow-soft p-5" role="region" aria-label="Tasdiqlash" data-demo="confirmation" id="tasdiqlash">
-          <h2 className="font-display text-lg font-bold">Chiqindingiz olib ketildimi?</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Haydovchi {fmtDateTime(pendingEvent.driver_recorded_at)} da olib ketilganini qayd etdi. 72 soat ichida javob bering.</p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Button size="lg" disabled={respond.isPending} onClick={() => respond.mutate({ id: pendingEvent.id, response: "confirmed" })}>
-              {respond.isPending ? <Loader2 className="animate-spin" /> : <ThumbsUp />} Ha, olib ketildi
-            </Button>
-            <Button size="lg" variant="outline" disabled={respond.isPending} onClick={() => setDisputeFor(pendingEvent.id)}><ThumbsDown /> Yo‘q, olinmadi</Button>
-          </div>
-        </div>
-      )}
-
       <div data-demo="signal"><Section title="Joriy holat">
         <StatusBadge status={status} size="lg" />
         <p className="mt-3 text-sm text-muted-foreground">{explain[status]}</p>
@@ -161,9 +154,31 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
       {active?.assigned_route_id&&<p className="mt-2 text-xs text-muted-foreground">So‘rov reysga biriktirilgan — endi uni bekor qilib bo‘lmaydi. Muammo bo‘lsa murojaat yuboring.</p>}
       {[submit.error,withdraw.error,respond.error].filter(Boolean).map((e,i)=><p key={i} role="alert" className="text-sm text-destructive">{errorMessage(e)}</p>)}
       </Section></div>
+      {pendingEvent && (
+        <div className="rounded-xl border-2 border-status-yellow/40 bg-status-yellow-soft p-5" role="region" aria-label="Tasdiqlash" data-demo="confirmation" id="tasdiqlash">
+          <h2 className="font-display text-lg font-bold">Chiqindingiz olib ketildimi?</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Haydovchi {fmtDateTime(pendingEvent.driver_recorded_at)} da olib ketilganini qayd etdi. 72 soat ichida javob bering.</p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Button size="lg" disabled={respond.isPending} onClick={() => respond.mutate({ id: pendingEvent.id, response: "confirmed" })}>
+              {respond.isPending ? <Loader2 className="animate-spin" /> : <ThumbsUp />} Ha, olib ketildi
+            </Button>
+            <Button size="lg" variant="outline" disabled={respond.isPending} onClick={() => setDisputeFor(pendingEvent.id)}><ThumbsDown /> Yo‘q, olinmadi</Button>
+          </div>
+        </div>
+      )}
+
       <HouseTimeline requests={reqs} events={events} routes={routes}/>
       <ServiceTickets hid={hid}/>
 
+      <Section title="Mening manzilim">
+        <dl className="grid gap-2 text-sm sm:grid-cols-2">
+          <div><dt className="text-xs text-muted-foreground">Manzil</dt><dd>{h.streets?.name}, {h.house_number}-uy · {h.streets?.neighborhood}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Yashovchilar</dt><dd>{h.resident_count} kishi</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Xizmat ko‘rsatuvchi tashkilot</dt><dd>{h.streets?.is_demo?'OlibKet demo xizmati (sintetik)':'Hali sozlanmagan'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Qo‘llab-quvvatlash aloqasi</dt><dd>Aloqa raqami sozlanmagan — “Muammo haqida xabar berish” orqali murojaat qiling.</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Bildirishnoma kanali</dt><dd>Ilova ichida: faol · Telegram/SMS: ulanmagan</dd></div>
+        </dl>
+      </Section>
       <div className="grid gap-5 sm:grid-cols-2">
         <Section title="Ko‘cha talabi">
           {street ? (
@@ -189,7 +204,7 @@ function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
         {(notif.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Bildirishnoma yo‘q</p>}
       </Section></div>
 
-      <Section title="Olib ketish tarixi" action={<History className="size-4 text-muted-foreground" />}>
+      <Section title="Oldingi xizmat tarixi" action={<History className="size-4 text-muted-foreground" />}>
         {events.length === 0 && <p className="text-sm text-muted-foreground">Hali yozuv yo‘q</p>}
         <ul className="divide-y">
           {events.map((e) => {

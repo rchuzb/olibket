@@ -44,6 +44,65 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_corrections: {
+        Row: {
+          collection_event_id: string
+          created_at: string
+          id: string
+          new_note: string | null
+          new_outcome: Database["public"]["Enums"]["driver_outcome"]
+          original_note: string | null
+          original_outcome: Database["public"]["Enums"]["driver_outcome"]
+          original_response: Database["public"]["Enums"]["household_response"]
+          reason: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        Insert: {
+          collection_event_id: string
+          created_at?: string
+          id?: string
+          new_note?: string | null
+          new_outcome: Database["public"]["Enums"]["driver_outcome"]
+          original_note?: string | null
+          original_outcome: Database["public"]["Enums"]["driver_outcome"]
+          original_response: Database["public"]["Enums"]["household_response"]
+          reason: string
+          requested_by: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          collection_event_id?: string
+          created_at?: string
+          id?: string
+          new_note?: string | null
+          new_outcome?: Database["public"]["Enums"]["driver_outcome"]
+          original_note?: string | null
+          original_outcome?: Database["public"]["Enums"]["driver_outcome"]
+          original_response?: Database["public"]["Enums"]["household_response"]
+          reason?: string
+          requested_by?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_corrections_collection_event_id_fkey"
+            columns: ["collection_event_id"]
+            isOneToOne: false
+            referencedRelation: "collection_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       collection_events: {
         Row: {
           driver_note: string | null
@@ -505,6 +564,7 @@ export type Database = {
           is_demo: boolean
           planned_end_at: string
           planned_start_at: string
+          route_number: number | null
           status: Database["public"]["Enums"]["route_status"]
           vehicle_id: string
         }
@@ -521,6 +581,7 @@ export type Database = {
           is_demo?: boolean
           planned_end_at: string
           planned_start_at: string
+          route_number?: number | null
           status?: Database["public"]["Enums"]["route_status"]
           vehicle_id: string
         }
@@ -537,6 +598,7 @@ export type Database = {
           is_demo?: boolean
           planned_end_at?: string
           planned_start_at?: string
+          route_number?: number | null
           status?: Database["public"]["Enums"]["route_status"]
           vehicle_id?: string
         }
@@ -808,6 +870,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _apply_correction: {
+        Args: {
+          _c: Database["public"]["Tables"]["collection_corrections"]["Row"]
+        }
+        Returns: undefined
+      }
       _audit: {
         Args: { _action: string; _eid: string; _etype: string; _meta?: Json }
         Returns: undefined
@@ -864,9 +932,19 @@ export type Database = {
         Returns: undefined
       }
       _seed_demo_commitment: { Args: never; Returns: undefined }
+      assign_open_requests: { Args: { p_route: string }; Returns: number }
       complete_route: {
         Args: { p_note: string; p_route: string }
         Returns: undefined
+      }
+      correct_collection: {
+        Args: {
+          p_event: string
+          p_note: string
+          p_outcome: Database["public"]["Enums"]["driver_outcome"]
+          p_reason: string
+        }
+        Returns: string
       }
       demo_overdue_case: { Args: never; Returns: undefined }
       demo_pay: {
@@ -931,6 +1009,10 @@ export type Database = {
       }
       respond_collection: {
         Args: { p_description: string; p_event: string; p_response: string }
+        Returns: undefined
+      }
+      review_correction: {
+        Args: { p_approve: boolean; p_correction: string; p_note: string }
         Returns: undefined
       }
       schedule_route: {

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { HouseStatus } from "./StatusBadge";
 import { statusLabel } from "./StatusBadge";
 
-export type MapHouse = { id: string; label: string; street: string; lat: number; lng: number; status: HouseStatus; detail: string; amount: string; window: string };
+export type MapHouse = { id: string; label: string; street: string; shortLabel?: string; lat: number; lng: number; status: HouseStatus; detail: string; amount: string; window: string };
 export function HouseMap({ houses, onOpen }: { houses: MapHouse[]; onOpen: (id: string) => void }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
@@ -38,11 +38,11 @@ export function HouseMap({ houses, onOpen }: { houses: MapHouse[]; onOpen: (id: 
           return;
         }
         hs.forEach(h => {
-          const node=document.createElement("div"); node.className=`house-marker house-marker-${h.status}`; node.textContent=h.label; node.setAttribute("aria-label",`${h.street}, ${h.label}-uy: ${statusLabel(h.status)}`);
+          const node=document.createElement("div"); node.className=`house-marker house-marker-${h.status}`; node.textContent=h.label; node.setAttribute("aria-label",`${h.shortLabel??`${h.street}, ${h.label}-uy`}: ${statusLabel(h.status)}`); node.title=h.shortLabel??h.label;
           if(h.status==='disputed'){const badge=document.createElement('span');badge.className='house-warning';badge.textContent='⚠';node.append(badge);}
           const popup=document.createElement("div"); const root=createRoot(popup); roots.push(root);
-          root.render(<div className="space-y-2 font-sans text-sm"><strong>{h.street}, {h.label}-uy</strong><p>{statusLabel(h.status)}</p><p>{h.detail}</p><p>Miqdor: {h.amount}</p><p>Keyingi yig‘ish: {h.window}</p><Button size="sm" onClick={()=>open(h.id)}>Operatsion tafsilotlar</Button></div>);
-          L.marker([h.lat,h.lng],{icon:L.divIcon({html:node,className:"",iconSize:[30,30]})}).bindPopup(popup).addTo(layer);
+          root.render(<div className="space-y-2 font-sans text-sm"><strong>{h.shortLabel??`${h.street}, ${h.label}-uy`}</strong><p>{statusLabel(h.status)}</p><p>{h.detail}</p><p>Miqdor: {h.amount}</p><p>Keyingi yig‘ish: {h.window}</p><Button size="sm" onClick={()=>open(h.id)}>Operatsion tafsilotlar</Button></div>);
+          L.marker([h.lat,h.lng],{icon:L.divIcon({html:node,className:"",iconSize:[30,30]})}).bindPopup(popup).on("click",()=>open(h.id)).addTo(layer);
         });
       };
       redraw.current=draw; map.on("zoomend",draw);

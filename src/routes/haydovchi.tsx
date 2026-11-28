@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertOctagon, CheckCircle2, CircleSlash, Flag, Loader2, PackageMinus, Play, Trash2, Truck, XCircle } from "lucide-react";
+import { AlertOctagon, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Flag, Loader2, MapPin, PackageMinus, Play, Trash2, Truck, Undo2, XCircle } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { routeNo, routeTimeliness } from "@/lib/timeliness";
 import { supabase } from "@/integrations/supabase/client";
 import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { AppShell, Section } from "@/components/olib/AppShell";
@@ -27,6 +29,11 @@ export const Route = createFileRoute("/haydovchi")({
 });
 
 type Outcome = "collected" | "not_presented" | "partial" | "unable_to_collect";
+const OTHER: { o: Outcome; label: string; Icon: typeof CircleSlash; needsNote: boolean }[] = [
+  { o: "not_presented", label: "Chiqindi chiqarilmagan", Icon: CircleSlash, needsNote: false },
+  { o: "partial", label: "Qisman olindi", Icon: PackageMinus, needsNote: true },
+  { o: "unable_to_collect", label: "Olib ketib bo‘lmadi", Icon: XCircle, needsNote: true },
+];
 
 function DriverView({ uid }: { uid: string }) {
   const qc = useQueryClient();
@@ -35,120 +42,141 @@ function DriverView({ uid }: { uid: string }) {
   const q = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const r = await supabase.from("routes").select("*, vehicles(display_name, plate_number, operational_status), route_streets(stop_order, street_id, streets(name))")
+      const r = await supabase.from("routes").select("*, vehicles(display_name, plate_number, operational_status), route_streets(stop_order, street_id, streets(name, preparation_lead_minutes))")
         .eq("driver_id", uid).in("status", ["scheduled", "in_progress", "delayed"]).order("planned_start_at");
       if (r.error) throw r.error;
-      const streetIds = (r.data ?? []).flatMap((x) => x.route_streets.map((s) => s.street_id));
       const routeIds = (r.data ?? []).map((x) => x.id);
-      const [hh, ev] = await Promise.all([
-        streetIds.length ? supabase.from("households").select("id, street_id, house_number, resident_count, waste_requests(id, status, estimated_amount)").in("street_id", streetIds).eq("active", true) : Promise.resolve({ data: [], error: null }),
+      const [hh, ev, rh] = await Promise.all([
+        routeIds.length ? supabase.from("route_households").select("route_id, household_id, households(id, street_id, house_number, resident_count, latitude, longitude, waste_requests(id, status, estimated_amount, assigned_route_id))").in("route_id", routeIds) : Promise.resolve({ data: [], error: null }),
         routeIds.length ? supabase.from("collection_events").select("*").in("route_id", routeIds) : Promise.resolve({ data: [], error: null }),
+        routeIds.length ? supabase.from("collection_corrections").select("collection_event_id, status").eq("status", "pending_review") : Promise.resolve({ data: [], error: null }),
       ]);
       if (hh.error) throw hh.error;
       if (ev.error) throw ev.error;
-      return { routes: r.data ?? [], households: hh.data ?? [], events: ev.data ?? [] };
+      if (rh.error) throw rh.error;
+      return { routes: r.data ?? [], stops: hh.data ?? [], events: ev.data ?? [], pendingCorrections: (rh.data ?? []).map((c) => c.collection_event_id) };
     },
   });
 
-  const [dlg, setDlg] = useState<null | { kind: "outcome"; route: string; household: string; outcome: Outcome; label: string } | { kind: "breakdown"; route: string } | { kind: "complete"; route: string; unhandled: number }>(null);
+  const [dlg, setDlg] = useState<null | { kind: "other"; route: string; household: string } | { kind: "correct"; event: string; current: Outcome } | { kind: "breakdown"; route: string } | { kind: "complete"; route: string; unhandled: number }>(null);
+  const [choice, setChoice] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
+  const [reason, setReason] = useState("");
+  const [idx, setIdx] = useState<Record<string, number>>({});
+  const [list, setList] = useState<"left" | "done">("left");
+  const [unsent, setUnsent] = useState<null | { label: string; run: () => void; msg: string }>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const closeDlg = () => { setDlg(null); setNote(""); setReason(""); setChoice(null); };
 
   const act = useMutation({
-    mutationFn: async (fn: () => PromiseLike<{ error: unknown }>) => { const { error } = await fn(); if (error) throw error; },
-    onSuccess: () => { toast.success("Server tasdiqladi: saqlandi"); setDlg(null); setNote(""); refresh(); },
-    onError: (e) => toast.error(errorMessage(e) + " — saqlanmadi"),
+    mutationFn: async (v: { label: string; fn: () => PromiseLike<{ error: unknown }>; after?: (() => void) | undefined }) => { const { error } = await v.fn(); if (error) throw error; },
+    onSuccess: (_d, v) => { toast.success(`Server tasdiqladi: ${v.label}`); setUnsent(null); closeDlg(); v.after?.(); refresh(); },
+    onError: (e, v) => setUnsent({ label: v.label, msg: errorMessage(e), run: () => act.mutate(v) }),
   });
-
-  const record = (route: string, household: string, outcome: Outcome, n: string) =>
-    act.mutate(() => supabase.rpc("record_collection", { p_route: route, p_household: household, p_outcome: outcome, p_note: n }));
 
   if (q.isLoading) return <div className="grid h-60 place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>;
   if (q.isError) return <Section title="Xatolik"><p className="text-sm text-destructive">{errorMessage(q.error)}</p><Button className="mt-3" onClick={() => q.refetch()}>Qayta yuklash</Button></Section>;
   if(!q.data)return null;
-  const { routes, households, events } = q.data;
+  const { routes, stops, events, pendingCorrections } = q.data;
+  const record = (route: string, household: string, outcome: Outcome, n: string, after?: (() => void) | undefined) =>
+    act.mutate({ label: outcomeLabel[outcome] ?? "saqlandi", fn: () => supabase.rpc("record_collection", { p_route: route, p_household: household, p_outcome: outcome, p_note: n }), after });
+  const other = OTHER.find((x) => x.o === choice);
 
   return (
     <div className="space-y-5" data-demo="driver" id="reyslar">
       <GuidedDemo />
-      {act.isError&&<p role="alert" className="text-sm text-destructive">{errorMessage(act.error)} — saqlanmadi.</p>}
+      {unsent && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"><p className="font-semibold text-destructive">Hali yuborilmadi: {unsent.label}</p><p>{unsent.msg}</p><p className="text-xs text-muted-foreground">Amal qurilmada saqlanmagan. Aloqa tiklangach qayta yuboring.</p><div className="mt-2 flex gap-2"><Button size="sm" disabled={act.isPending} onClick={unsent.run}>{act.isPending && <Loader2 className="animate-spin" />} Qayta yuborish</Button><Button size="sm" variant="outline" onClick={() => setUnsent(null)}>Yopish</Button></div></div>}
       <h1 className="font-display text-2xl font-extrabold">Bugungi yo‘nalish</h1>
       {routes.length === 0 && <Section title="Yo‘nalish yo‘q"><p className="text-sm text-muted-foreground">Sizga hozircha yo‘nalish biriktirilmagan. Dispetcher biriktirganda bildirishnoma keladi.</p></Section>}
       {routes.map((r) => {
-        const stops = [...r.route_streets].sort((a, b) => a.stop_order - b.stop_order);
-        const routeHh = households.filter((h) => stops.some((s) => s.street_id === h.street_id));
-        const unhandled = routeHh.filter((h) => !events.some((e) => e.route_id === r.id && e.household_id === h.id)).length;
+        const order = new Map(r.route_streets.map((s) => [s.street_id, s.stop_order]));
+        const sname = new Map(r.route_streets.map((s) => [s.street_id, s.streets?.name ?? ""]));
+        const list0 = stops.filter((s) => s.route_id === r.id && s.households).map((s) => s.households!).sort((a, b) => (order.get(a.street_id) ?? 0) - (order.get(b.street_id) ?? 0) || Number(a.house_number) - Number(b.house_number));
+        const evOf = (hid: string) => events.find((e) => e.route_id === r.id && e.household_id === hid);
+        const done = list0.filter((h) => evOf(h.id)); const left = list0.filter((h) => !evOf(h.id));
         const started = r.status === "in_progress";
+        const t = routeTimeliness(r);
+        const firstLeft = Math.max(0, list0.findIndex((h) => !evOf(h.id)));
+        const i = Math.min(idx[r.id] ?? firstLeft, Math.max(0, list0.length - 1));
+        const cur = list0[i];
+        const ev = cur ? evOf(cur.id) : undefined;
+        const req = cur?.waste_requests.find((w) => w.assigned_route_id === r.id || w.status === "open");
+        const nextLeft = (from: number) => { const j = list0.findIndex((h, k) => k > from && !evOf(h.id)); return j >= 0 ? j : from; };
+        const go = (j: number) => setIdx({ ...idx, [r.id]: j });
         return (
           <div key={r.id} className="space-y-4">
-            <Section title={fmtWindow(r.planned_start_at, r.planned_end_at)} action={<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium">{routeStatusLabel[r.status]}</span>}>
-              <p className="flex items-center gap-2 text-sm"><Truck className="size-4 text-primary" /> {r.vehicles?.display_name} · {r.vehicles?.plate_number}</p>
+            <Section title={`${routeNo(r.route_number)} · ${fmtWindow(r.planned_start_at, r.planned_end_at)}`} action={<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium">{routeStatusLabel[r.status]}{t.overdue ? " · Vaqti o‘tgan" : ""}</span>}>
+              <p className="flex items-center gap-2 text-sm"><Truck className="size-4 text-primary" /> {r.vehicles?.display_name} · {r.vehicles?.plate_number}{r.vehicles?.operational_status === "broken" ? " · Buzilgan" : ""}</p>
               {r.status === "delayed" && <p className="mt-2 flex items-center gap-1.5 rounded-md bg-status-warn-soft p-2 text-sm text-status-warn"><AlertOctagon className="size-4" /> {r.delay_reason} — dispetcher yangi mashina yoki vaqt belgilaydi.</p>}
-              <p className="mt-2 text-sm text-muted-foreground">{routeHh.length - unhandled} / {routeHh.length} xonadon qayd etildi</p>
+              {t.overdue && r.status === "scheduled" && <p className="mt-2 rounded-md bg-status-warn-soft p-2 text-sm text-status-warn">Reja vaqti o‘tgan, reys boshlanmagan. Dispetcherga xabar bering.</p>}
+              <p className="mt-2 text-sm"><strong>{done.length}</strong> bajarildi · <strong>{left.length}</strong> qoldi · jami {list0.length}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {r.status === "scheduled" && (
-                  <Button size="lg" disabled={act.isPending} onClick={() => act.mutate(() => supabase.rpc("start_route", { p_route: r.id }))}><Play /> Yo‘nalishni boshlash</Button>
-                )}
-                {started && <Button size="lg" onClick={() => setDlg({ kind: "complete", route: r.id, unhandled })}><Flag /> Yakunlash</Button>}
-                {(r.status === "scheduled" || started) && (
-                  <Button size="lg" variant="outline" className="border-destructive/40 text-destructive" onClick={() => setDlg({ kind: "breakdown", route: r.id })}><AlertOctagon /> Mashina buzildi</Button>
-                )}
+                {r.status === "scheduled" && <Button size="lg" disabled={act.isPending} onClick={() => act.mutate({ label: "reys boshlandi", fn: () => supabase.rpc("start_route", { p_route: r.id }) })}><Play /> Yo‘nalishni boshlash</Button>}
+                {started && <Button size="lg" variant="outline" onClick={() => setDlg({ kind: "complete", route: r.id, unhandled: left.length })}><Flag /> Yakunlash</Button>}
+                {(r.status === "scheduled" || started) && <Button size="lg" variant="outline" className="border-destructive/40 text-destructive" onClick={() => setDlg({ kind: "breakdown", route: r.id })}><AlertOctagon /> Mashina buzildi</Button>}
               </div>
             </Section>
 
-            {stops.map((s) => (
-              <Section key={s.street_id} title={`${s.stop_order}. ${s.streets?.name ?? ""}`}>
-                <ul className="divide-y">
-                  {routeHh.filter((h) => h.street_id === s.street_id).sort((a, b) => Number(a.house_number) - Number(b.house_number)).map((h) => {
-                    const ev = events.find((e) => e.route_id === r.id && e.household_id === h.id);
-                    const req = h.waste_requests.find((w) => ["open", "assigned"].includes(w.status));
-                    return (
-                      <li key={h.id} className="py-3">
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                          <div className="min-w-0">
-                            <p className="font-semibold">{h.house_number}-uy</p>
-                            <p className="text-xs text-muted-foreground">
-                              {req ? <span className="inline-flex items-center gap-1 text-status-red"><Trash2 className="size-3" /> So‘rov: {amountLabel[req.estimated_amount]}</span> : "So‘rov yo‘q"}
-                            </p>
-                          </div>
-                          {ev && <span className="flex items-center gap-1 text-xs font-medium"><CheckCircle2 className="size-3.5 text-primary" /> {outcomeLabel[ev.driver_outcome]}</span>}
-                        </div>
-                        {!ev && started && (
-                          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            <Button size="sm" disabled={act.isPending} onClick={() => record(r.id, h.id, "collected", "")}><CheckCircle2 /> Olib ketildi</Button>
-                            <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => record(r.id, h.id, "not_presented", "")}><CircleSlash /> Chiqindi chiqarilmagan</Button>
-                            <Button size="sm" variant="outline" onClick={() => setDlg({ kind: "outcome", route: r.id, household: h.id, outcome: "partial", label: "Qisman olindi" })}><PackageMinus /> Qisman olindi</Button>
-                            <Button size="sm" variant="outline" onClick={() => setDlg({ kind: "outcome", route: r.id, household: h.id, outcome: "unable_to_collect", label: "Olib ketib bo‘lmadi" })}><XCircle /> Olib ketib bo‘lmadi</Button>
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Section>
-            ))}
+            {started && cur && (
+              <section className="rounded-2xl border-2 border-primary/40 bg-card p-4 shadow-[var(--shadow-card)]" aria-label="Joriy xonadon">
+                <p className="text-xs text-muted-foreground">To‘xtash {i + 1} / {list0.length} · {sname.get(cur.street_id)}</p>
+                <p className="font-display text-3xl font-extrabold">{cur.house_number}-uy</p>
+                <p className="mt-1 text-sm">{req ? <span className="inline-flex items-center gap-1 text-status-red"><Trash2 className="size-4" /> So‘rov: {amountLabel[req.estimated_amount]}</span> : "Faol so‘rov yo‘q — chiqindi chiqarilgan bo‘lsa olib keting"} · {cur.resident_count} kishi</p>
+                {cur.latitude != null && cur.longitude != null && <a className="mt-1 inline-flex items-center gap-1 text-sm text-primary underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${cur.latitude},${cur.longitude}`}><MapPin className="size-4" /> Xaritada yo‘nalish (demo koordinata)</a>}
+                {ev ? (
+                  <div className="mt-3 rounded-md bg-muted p-3 text-sm"><p className="font-semibold"><CheckCircle2 className="mr-1 inline size-4 text-primary" />{outcomeLabel[ev.driver_outcome]}</p>{ev.driver_note && <p>Izoh: {ev.driver_note}</p>}
+                    {pendingCorrections.includes(ev.id) ? <p className="mt-1 text-status-warn">Tuzatish dispetcher ko‘rib chiqishida.</p> : <Button size="sm" variant="link" className="h-auto px-0" onClick={() => setDlg({ kind: "correct", event: ev.id, current: ev.driver_outcome })}><Undo2 /> Xato qayd etdim</Button>}
+                  </div>
+                ) : (
+                  <div className="mt-4 grid gap-2">
+                    <Button size="lg" className="h-14 text-base" disabled={act.isPending} onClick={() => record(r.id, cur.id, "collected", "", () => go(nextLeft(i)))}>{act.isPending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Olib ketildi</Button>
+                    <Button size="lg" variant="outline" disabled={act.isPending} onClick={() => setDlg({ kind: "other", route: r.id, household: cur.id })}>Boshqa holat</Button>
+                  </div>
+                )}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button variant="outline" disabled={i === 0} onClick={() => go(i - 1)}><ChevronLeft /> Oldingi uy</Button>
+                  <Button variant="outline" disabled={i >= list0.length - 1} onClick={() => go(i + 1)}>Keyingi uy <ChevronRight /></Button>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Keyingi uyga o‘tish yozuv yaratmaydi. Jonli GPS va aniq yetib kelish vaqti ulanmagan.</p>
+              </section>
+            )}
+
+            <Section title="To‘xtashlar" action={<div className="flex gap-1"><Button size="sm" variant={list === "left" ? "default" : "outline"} onClick={() => setList("left")}>Qolganlar ({left.length})</Button><Button size="sm" variant={list === "done" ? "default" : "outline"} onClick={() => setList("done")}>Bajarilganlar ({done.length})</Button></div>}>
+              <ul className="divide-y">
+                {(list === "left" ? left : done).map((h) => { const e = evOf(h.id); const j = list0.indexOf(h); return (
+                  <li key={h.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
+                    <span className="min-w-0 truncate">{sname.get(h.street_id)?.replace(/^Namuna\s+/, "")} · {h.house_number}-uy{e ? ` — ${outcomeLabel[e.driver_outcome]}` : ""}</span>
+                    {started && <Button size="sm" variant={j === i ? "default" : "ghost"} onClick={() => go(j)}>Ochish</Button>}
+                  </li>); })}
+              </ul>
+              {(list === "left" ? left : done).length === 0 && <p className="text-sm text-muted-foreground">{list === "left" ? "Qolgan xonadon yo‘q." : "Hali qayd etilgan xonadon yo‘q."}</p>}
+            </Section>
           </div>
         );
       })}
 
-      <Dialog open={!!dlg} onOpenChange={(o) => { if (!o) { setDlg(null); setNote(""); } }}>
+      <Dialog open={!!dlg} onOpenChange={(o) => { if (!o) closeDlg(); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{dlg?.kind === "outcome" ? dlg.label : dlg?.kind === "breakdown" ? "Mashina buzildi" : "Yo‘nalishni yakunlash"}</DialogTitle>
+            <DialogTitle>{dlg?.kind === "other" ? "Boshqa holat" : dlg?.kind === "correct" ? "Xato qayd etdim" : dlg?.kind === "breakdown" ? "Mashina buzildi" : "Yo‘nalishni yakunlash"}</DialogTitle>
             <DialogDescription>
-              {dlg?.kind === "outcome" && "Izoh yoki sababni yozing (majburiy)."}
+              {dlg?.kind === "other" && "Holatni tanlang. Qisman yoki olib ketib bo‘lmagan holatda sabab majburiy."}
+              {dlg?.kind === "correct" && "Asl yozuv saqlanadi. Xonadon allaqachon javob bergan bo‘lsa, tuzatish dispetcher tomonidan ko‘rib chiqiladi."}
               {dlg?.kind === "breakdown" && "Qisqa izoh yozing. Dispetcher va xonadonlarga xabar beriladi. Qayd etilgan yozuvlar saqlanadi."}
-              {dlg?.kind === "complete" && (dlg.unhandled > 0 ? `${dlg.unhandled} ta xonadon qayd etilmagan. Ular keyingi navbatga o‘tkaziladi — sababini yozing.` : "Barcha xonadonlar qayd etildi.")}
+              {dlg?.kind === "complete" && (dlg.unhandled > 0 ? `${dlg.unhandled} ta xonadon qayd etilmagan. Ular avtomatik bajarilgan deb belgilanmaydi va keyingi navbatga o‘tkaziladi — sababini yozing.` : "Barcha xonadonlar qayd etildi.")}
             </DialogDescription>
           </DialogHeader>
-          {!(dlg?.kind === "complete" && dlg.unhandled === 0) && <Textarea aria-label="Haydovchi izohi" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />}
-          {act.isError&&<p role="alert" className="text-destructive">{errorMessage(act.error)}</p>}
+          {(dlg?.kind === "other" || dlg?.kind === "correct") && <div className="grid gap-2">{[...(dlg.kind === "correct" ? [{ o: "collected" as Outcome, label: "Olib ketildi", Icon: CheckCircle2, needsNote: false }] : []), ...OTHER].filter((x) => dlg.kind !== "correct" || x.o !== dlg.current).map((x) => <Button key={x.o} variant={choice === x.o ? "default" : "outline"} className="justify-start" aria-pressed={choice === x.o} onClick={() => setChoice(x.o)}><x.Icon /> {x.label}</Button>)}</div>}
+          {!(dlg?.kind === "complete" && dlg.unhandled === 0) && <><Label htmlFor="driver-note">{dlg?.kind === "other" || dlg?.kind === "correct" ? `Izoh${other?.needsNote ? " (majburiy)" : " (ixtiyoriy)"}` : "Izoh"}</Label><Textarea id="driver-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></>}
+          {dlg?.kind === "correct" && <><Label htmlFor="correct-reason">Tuzatish sababi (majburiy)</Label><Textarea id="correct-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></>}
+          {act.isError && unsent && <p role="alert" className="text-destructive">Hali yuborilmadi: {unsent.msg}</p>}
           <DialogFooter>
-            <Button disabled={act.isPending || (!(dlg?.kind === "complete" && dlg.unhandled === 0) && note.trim().length < 3)} onClick={() => {
+            <Button disabled={act.isPending || (dlg?.kind === "other" && (!choice || (!!other?.needsNote && note.trim().length < 3))) || (dlg?.kind === "correct" && (!choice || reason.trim().length < 5 || (!!other?.needsNote && note.trim().length < 3))) || ((dlg?.kind === "breakdown" || (dlg?.kind === "complete" && dlg.unhandled > 0)) && note.trim().length < 3)} onClick={() => {
               if (!dlg) return;
-              if (dlg.kind === "outcome") record(dlg.route, dlg.household, dlg.outcome, note);
-              else if (dlg.kind === "breakdown") act.mutate(() => supabase.rpc("report_breakdown", { p_route: dlg.route, p_note: note }));
-              else act.mutate(() => supabase.rpc("complete_route", { p_route: dlg.route, p_note: note }));
+              if (dlg.kind === "other" && choice) record(dlg.route, dlg.household, choice, note);
+              else if (dlg.kind === "correct" && choice) act.mutate({ label: "tuzatish yuborildi", fn: () => supabase.rpc("correct_collection", { p_event: dlg.event, p_outcome: choice, p_note: note, p_reason: reason }) });
+              else if (dlg.kind === "breakdown") act.mutate({ label: "nosozlik qayd etildi", fn: () => supabase.rpc("report_breakdown", { p_route: dlg.route, p_note: note }) });
+              else if (dlg.kind === "complete") act.mutate({ label: "reys yakunlandi", fn: () => supabase.rpc("complete_route", { p_route: dlg.route, p_note: note }) });
             }}>
               {act.isPending && <Loader2 className="animate-spin" />} Saqlash
             </Button>
