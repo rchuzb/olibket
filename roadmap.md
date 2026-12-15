@@ -66,3 +66,13 @@ Open (needs decisions/integrations): organization (multi-tenant) isolation, staf
 - [ ] P1: special waste orders (photos, quotes), contract PDF, regional tariffs table and calculators, mahalla hierarchy, fleet statuses and maintenance, repeated-trip module
 - [ ] P2: staff invitations and organisation onboarding UI, tool-calling assistant, automation modes, GPS, offline queue, OSRM, Telegram/SMS, E-IMZO, payments
 - [ ] Section 21 navigation redesign; notification categories
+
+## Remaining requirements (15 Dec 2026, second brief)
+- [ ] Special waste orders (photos, quote, acceptance, compatible vehicle, tracking)
+- [ ] Contract PDF drafts
+- [ ] Regional tariffs (effective 15 May 2026, owner-confirmed)
+- [ ] Mahallas and vehicle-to-mahalla assignments
+- [ ] Repeated-trip records linked to efficiency reports
+- [ ] Assistant with authorised tools
+- [ ] Unify planners (redirect oversized streets to the daily plan)
+- [ ] Security review, tests, browser run, README, publish

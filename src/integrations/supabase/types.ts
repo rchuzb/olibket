@@ -965,6 +965,48 @@ export type Database = {
           },
         ]
       }
+      mahallas: {
+        Row: {
+          active: boolean
+          created_at: string
+          district: string | null
+          id: string
+          is_demo: boolean
+          name: string
+          organization_id: string
+          region: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          district?: string | null
+          id?: string
+          is_demo?: boolean
+          name: string
+          organization_id?: string
+          region?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          district?: string | null
+          id?: string
+          is_demo?: boolean
+          name?: string
+          organization_id?: string
+          region?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mahallas_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_deliveries: {
         Row: {
           channel: string
@@ -1275,6 +1317,77 @@ export type Database = {
           phone?: string | null
         }
         Relationships: []
+      }
+      repeat_visits: {
+        Row: {
+          classification: string
+          created_at: string
+          created_by: string
+          extra_km: number | null
+          extra_minutes: number | null
+          id: string
+          is_demo: boolean
+          note: string | null
+          organization_id: string
+          reason: string
+          route_id: string | null
+          street_id: string | null
+          visit_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          classification: string
+          created_at?: string
+          created_by: string
+          extra_km?: number | null
+          extra_minutes?: number | null
+          id: string
+          is_demo?: boolean
+          note?: string | null
+          organization_id?: string
+          reason: string
+          route_id?: string | null
+          street_id?: string | null
+          visit_date: string
+        }
+        Update: {
+          classification?: string
+          created_at?: string
+          created_by?: string
+          extra_km?: number | null
+          extra_minutes?: number | null
+          id?: string
+          is_demo?: boolean
+          note?: string | null
+          organization_id?: string
+          reason?: string
+          route_id?: string | null
+          street_id?: string | null
+          visit_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repeat_visits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeat_visits_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeat_visits_street_id_fkey"
+            columns: ["street_id"]
+            isOneToOne: false
+            referencedRelation: "streets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       retired_demo_accounts: {
         Row: {
@@ -1588,6 +1701,184 @@ export type Database = {
           },
         ]
       }
+      special_waste_order_events: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          order_id: string
+          organization_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id: string
+          organization_id?: string
+          status: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id?: string
+          organization_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "special_waste_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "special_waste_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "special_waste_order_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      special_waste_orders: {
+        Row: {
+          actual_weight_kg: number | null
+          address: string
+          business_id: string | null
+          closing_note: string | null
+          completed_at: string | null
+          contact_phone: string
+          created_at: string
+          customer_kind: string
+          description: string
+          driver_id: string | null
+          est_volume_m3: number | null
+          est_weight_kg: number
+          household_id: string | null
+          id: string
+          is_demo: boolean
+          order_number: number
+          organization_id: string
+          photo_paths: string[]
+          preferred_date: string | null
+          quote_note: string | null
+          quote_uzs: number | null
+          quoted_at: string | null
+          quoted_by: string | null
+          requester_user_id: string
+          responded_at: string | null
+          scheduled_at: string | null
+          started_at: string | null
+          status: string
+          updated_at: string
+          vehicle_id: string | null
+          waste_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_weight_kg?: number | null
+          address: string
+          business_id?: string | null
+          closing_note?: string | null
+          completed_at?: string | null
+          contact_phone: string
+          created_at?: string
+          customer_kind: string
+          description: string
+          driver_id?: string | null
+          est_volume_m3?: number | null
+          est_weight_kg: number
+          household_id?: string | null
+          id: string
+          is_demo?: boolean
+          order_number?: never
+          organization_id?: string
+          photo_paths?: string[]
+          preferred_date?: string | null
+          quote_note?: string | null
+          quote_uzs?: number | null
+          quoted_at?: string | null
+          quoted_by?: string | null
+          requester_user_id: string
+          responded_at?: string | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+          waste_type: string
+        }
+        Update: {
+          actual_weight_kg?: number | null
+          address?: string
+          business_id?: string | null
+          closing_note?: string | null
+          completed_at?: string | null
+          contact_phone?: string
+          created_at?: string
+          customer_kind?: string
+          description?: string
+          driver_id?: string | null
+          est_volume_m3?: number | null
+          est_weight_kg?: number
+          household_id?: string | null
+          id?: string
+          is_demo?: boolean
+          order_number?: never
+          organization_id?: string
+          photo_paths?: string[]
+          preferred_date?: string | null
+          quote_note?: string | null
+          quote_uzs?: number | null
+          quoted_at?: string | null
+          quoted_by?: string | null
+          requester_user_id?: string
+          responded_at?: string | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+          waste_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "special_waste_orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "special_waste_orders_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "special_waste_orders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "special_waste_orders_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       streets: {
         Row: {
           active: boolean
@@ -1600,6 +1891,7 @@ export type Database = {
           last_completed_collection_at: string | null
           latitude: number | null
           longitude: number | null
+          mahalla_id: string | null
           maximum_wait_days: number
           name: string
           neighborhood: string
@@ -1619,6 +1911,7 @@ export type Database = {
           last_completed_collection_at?: string | null
           latitude?: number | null
           longitude?: number | null
+          mahalla_id?: string | null
           maximum_wait_days?: number
           name: string
           neighborhood?: string
@@ -1637,6 +1930,7 @@ export type Database = {
           last_completed_collection_at?: string | null
           latitude?: number | null
           longitude?: number | null
+          mahalla_id?: string | null
           maximum_wait_days?: number
           name?: string
           neighborhood?: string
@@ -1646,7 +1940,86 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "streets_mahalla_id_fkey"
+            columns: ["mahalla_id"]
+            isOneToOne: false
+            referencedRelation: "mahallas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "streets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tariffs: {
+        Row: {
+          amount_uzs: number
+          category: string
+          created_at: string
+          decision_date: string
+          decision_number: string
+          effective_from: string
+          effective_to: string | null
+          id: string
+          is_demo: boolean
+          organization_id: string
+          region: string
+          source_document_name: string
+          source_document_path: string | null
+          source_note: string | null
+          unit: string
+          updated_at: string
+          updated_by: string | null
+          vat_included: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          amount_uzs: number
+          category: string
+          created_at?: string
+          decision_date: string
+          decision_number: string
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          is_demo?: boolean
+          organization_id?: string
+          region: string
+          source_document_name: string
+          source_document_path?: string | null
+          source_note?: string | null
+          unit: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_included?: boolean
+        }
+        Update: {
+          amount_uzs?: number
+          category?: string
+          created_at?: string
+          decision_date?: string
+          decision_number?: string
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          is_demo?: boolean
+          organization_id?: string
+          region?: string
+          source_document_name?: string
+          source_document_path?: string | null
+          source_note?: string | null
+          unit?: string
+          updated_at?: string
+          updated_by?: string | null
+          vat_included?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tariffs_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -1743,6 +2116,47 @@ export type Database = {
           },
           {
             foreignKeyName: "vehicle_capacity_records_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicle_mahallas: {
+        Row: {
+          mahalla_id: string
+          organization_id: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          mahalla_id: string
+          organization_id?: string
+          vehicle_id: string
+        }
+        Update: {
+          mahalla_id?: string
+          organization_id?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_mahallas_mahalla_id_fkey"
+            columns: ["mahalla_id"]
+            isOneToOne: false
+            referencedRelation: "mahallas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_mahallas_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_mahallas_vehicle_id_fkey"
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
@@ -2107,6 +2521,10 @@ export type Database = {
         }
         Returns: string
       }
+      record_repeat_visit: {
+        Args: { p_data: Json; p_id: string }
+        Returns: string
+      }
       release_breakdown_households: {
         Args: { p_incident: string; p_note: string }
         Returns: number
@@ -2201,6 +2619,16 @@ export type Database = {
         }
         Returns: string
       }
+      save_mahalla: {
+        Args: {
+          p_active: boolean
+          p_district: string
+          p_id: string
+          p_name: string
+          p_region: string
+        }
+        Returns: string
+      }
       save_pilot: {
         Args: {
           p_actual: Json
@@ -2220,6 +2648,7 @@ export type Database = {
         }
         Returns: string
       }
+      save_tariff: { Args: { p_data: Json; p_id: string }; Returns: string }
       schedule_route: {
         Args: {
           p_driver: string
@@ -2238,6 +2667,14 @@ export type Database = {
       set_hypothesis_status: {
         Args: { p_evidence: string; p_status: string }
         Returns: undefined
+      }
+      set_vehicle_mahallas: {
+        Args: { p_mahallas: string[]; p_vehicle: string }
+        Returns: number
+      }
+      special_order_action: {
+        Args: { p_action: string; p_data: Json; p_id: string }
+        Returns: string
       }
       start_route: { Args: { p_route: string }; Returns: undefined }
       street_demand: {
@@ -2276,6 +2713,10 @@ export type Database = {
           p_request: string
           p_route: string
         }
+        Returns: string
+      }
+      submit_special_order: {
+        Args: { p_data: Json; p_id: string }
         Returns: string
       }
       submit_waste_request: {

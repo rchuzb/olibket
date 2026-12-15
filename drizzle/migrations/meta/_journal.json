@@ -183,6 +183,13 @@
       "when": 1797324818382,
       "tag": "0025_assign_requests_keeps_trip_households",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797326067358,
+      "tag": "0026_special_waste_tariffs_mahallas_repeat_visits",
+      "breakpoints": true
     }
   ]
 }

@@ -20,9 +20,12 @@ import { Route as HaydovchiRouteImport } from './routes/haydovchi'
 import { Route as HisobRouteImport } from './routes/hisob'
 import { Route as HisobotlarRouteImport } from './routes/hisobotlar'
 import { Route as KirishRouteImport } from './routes/kirish'
+import { Route as MahallalarRouteImport } from './routes/mahallalar'
+import { Route as MaxsusBuyurtmalarRouteImport } from './routes/maxsus-buyurtmalar'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SozlamalarRouteImport } from './routes/sozlamalar'
+import { Route as TariflarRouteImport } from './routes/tariflar'
 import { Route as UyRouteImport } from './routes/uy'
 import { Route as YoriqnomaRouteImport } from './routes/yoriqnoma'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
@@ -84,6 +87,16 @@ const KirishRoute = KirishRouteImport.update({
   path: '/kirish',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MahallalarRoute = MahallalarRouteImport.update({
+  id: '/mahallalar',
+  path: '/mahallalar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaxsusBuyurtmalarRoute = MaxsusBuyurtmalarRouteImport.update({
+  id: '/maxsus-buyurtmalar',
+  path: '/maxsus-buyurtmalar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
@@ -97,6 +110,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SozlamalarRoute = SozlamalarRouteImport.update({
   id: '/sozlamalar',
   path: '/sozlamalar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TariflarRoute = TariflarRouteImport.update({
+  id: '/tariflar',
+  path: '/tariflar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UyRoute = UyRouteImport.update({
@@ -138,9 +156,12 @@ export interface FileRoutesByFullPath {
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
   '/kirish': typeof KirishRoute
+  '/mahallalar': typeof MahallalarRoute
+  '/maxsus-buyurtmalar': typeof MaxsusBuyurtmalarRoute
   '/mcp': typeof McpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
+  '/tariflar': typeof TariflarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -159,9 +180,12 @@ export interface FileRoutesByTo {
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
   '/kirish': typeof KirishRoute
+  '/mahallalar': typeof MahallalarRoute
+  '/maxsus-buyurtmalar': typeof MaxsusBuyurtmalarRoute
   '/mcp': typeof McpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
+  '/tariflar': typeof TariflarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -181,9 +205,12 @@ export interface FileRoutesById {
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
   '/kirish': typeof KirishRoute
+  '/mahallalar': typeof MahallalarRoute
+  '/maxsus-buyurtmalar': typeof MaxsusBuyurtmalarRoute
   '/mcp': typeof McpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
+  '/tariflar': typeof TariflarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -204,9 +231,12 @@ export interface FileRouteTypes {
     | '/hisob'
     | '/hisobotlar'
     | '/kirish'
+    | '/mahallalar'
+    | '/maxsus-buyurtmalar'
     | '/mcp'
     | '/sitemap.xml'
     | '/sozlamalar'
+    | '/tariflar'
     | '/uy'
     | '/yoriqnoma'
     | '/.well-known/oauth-protected-resource'
@@ -225,9 +255,12 @@ export interface FileRouteTypes {
     | '/hisob'
     | '/hisobotlar'
     | '/kirish'
+    | '/mahallalar'
+    | '/maxsus-buyurtmalar'
     | '/mcp'
     | '/sitemap.xml'
     | '/sozlamalar'
+    | '/tariflar'
     | '/uy'
     | '/yoriqnoma'
     | '/.well-known/oauth-protected-resource'
@@ -246,9 +279,12 @@ export interface FileRouteTypes {
     | '/hisob'
     | '/hisobotlar'
     | '/kirish'
+    | '/mahallalar'
+    | '/maxsus-buyurtmalar'
     | '/mcp'
     | '/sitemap.xml'
     | '/sozlamalar'
+    | '/tariflar'
     | '/uy'
     | '/yoriqnoma'
     | '/.well-known/oauth-protected-resource'
@@ -268,9 +304,12 @@ export interface RootRouteChildren {
   HisobRoute: typeof HisobRoute
   HisobotlarRoute: typeof HisobotlarRoute
   KirishRoute: typeof KirishRoute
+  MahallalarRoute: typeof MahallalarRoute
+  MaxsusBuyurtmalarRoute: typeof MaxsusBuyurtmalarRoute
   McpRoute: typeof McpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SozlamalarRoute: typeof SozlamalarRoute
+  TariflarRoute: typeof TariflarRoute
   UyRoute: typeof UyRoute
   YoriqnomaRoute: typeof YoriqnomaRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -357,6 +396,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KirishRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mahallalar': {
+      id: '/mahallalar'
+      path: '/mahallalar'
+      fullPath: '/mahallalar'
+      preLoaderRoute: typeof MahallalarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maxsus-buyurtmalar': {
+      id: '/maxsus-buyurtmalar'
+      path: '/maxsus-buyurtmalar'
+      fullPath: '/maxsus-buyurtmalar'
+      preLoaderRoute: typeof MaxsusBuyurtmalarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mcp': {
       id: '/mcp'
       path: '/mcp'
@@ -376,6 +429,13 @@ declare module '@tanstack/react-router' {
       path: '/sozlamalar'
       fullPath: '/sozlamalar'
       preLoaderRoute: typeof SozlamalarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tariflar': {
+      id: '/tariflar'
+      path: '/tariflar'
+      fullPath: '/tariflar'
+      preLoaderRoute: typeof TariflarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/uy': {
@@ -428,9 +488,12 @@ const rootRouteChildren: RootRouteChildren = {
   HisobRoute: HisobRoute,
   HisobotlarRoute: HisobotlarRoute,
   KirishRoute: KirishRoute,
+  MahallalarRoute: MahallalarRoute,
+  MaxsusBuyurtmalarRoute: MaxsusBuyurtmalarRoute,
   McpRoute: McpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SozlamalarRoute: SozlamalarRoute,
+  TariflarRoute: TariflarRoute,
   UyRoute: UyRoute,
   YoriqnomaRoute: YoriqnomaRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
