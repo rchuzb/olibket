@@ -1,4 +1,11 @@
 # OlibKet corrective fixes (round 3)
+## Selected security fixes
+- [x] Restrict global confirmation expiry to dispatchers; remove household-triggered expiration
+- [x] Require current driver membership for route-household and service-ticket reads
+- [x] Verify household loading, household/driver expiration denial, retained reads, 89 tests, and independent review
+- [ ] Disable public demo sign-in and secure exposed demo accounts (awaiting owner confirmation)
+- [ ] Remove household-controlled simulated balance credits while preserving history (awaiting owner confirmation)
+
 ## Agent integrations
 - [x] Managed OAuth activation, protected read-only MCP tools and consent/login return flow
 - [x] Browser-local dispatcher summary tool with fail-open telemetry

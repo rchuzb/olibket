@@ -110,7 +110,8 @@ function Dispatcher() {
   const summary = useQuery({
     queryKey: ["disp-summary"],
     queryFn: async () => {
-      await supabase.rpc("expire_confirmations");
+      const expiration = await supabase.rpc("expire_confirmations");
+      if (expiration.error) throw expiration.error;
       const { data, error } = await supabase.rpc("dispatcher_summary");
       if (error) throw error;
       return data as Record<string, number>;

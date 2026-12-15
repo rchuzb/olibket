@@ -44,7 +44,6 @@ function HouseholdView({ hid }: { uid: string; hid: string }) {
   const q = useQuery({
     queryKey: key,
     queryFn: async () => {
-      await supabase.rpc("expire_confirmations");
       const [h, reqs, events, disputes, demand, routes] = await Promise.all([
         supabase.from("households").select("*, streets(name, neighborhood,is_demo,preparation_lead_minutes,preparation_instruction_confirmed)").eq("id", hid).single(),
         supabase.from("waste_requests").select("*").eq("household_id", hid).order("created_at", { ascending: false }).limit(20),

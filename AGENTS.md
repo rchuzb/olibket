@@ -34,6 +34,8 @@ use the editor.
 - Roles live in public.user_roles (household/driver/dispatcher), checked with has_role(). Why: avoid privilege escalation.
 - Recommendation and status rules live in src/lib/demand.ts and StatusBadge deriveStatus, with tests in src/test. Why: transparent, testable rules.
 - Demo controls only touch streets.is_demo records. Why: never manipulate real data.
+- Global confirmation expiry requires the current dispatcher role; household reads never invoke it. Why: residents cannot close other households' requests.
+- Route-household and service-ticket driver reads require current driver membership and route assignment. Why: historical assignment must not preserve removed staff access.
 
 - Snapshot route households on route-street insertion; use operational_dataset for execution/report reads. Why: preserve denominators and share one authorized data source.
 - Model missed-service tickets independently and mirror collection disputes without altering original statements. Why: complaints can precede any collection attempt.
