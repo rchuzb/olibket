@@ -40,6 +40,7 @@ describe("Organisation isolation contracts", () => {
     expect(plan).toContain("IF kg>cap THEN RAISE EXCEPTION");
     expect(plan).toContain("GROUP BY h HAVING count(*)>1");
     expect(plan).toContain("REVOKE EXECUTE ON FUNCTION public._trip_check(uuid[],uuid,uuid,timestamptz,timestamptz), public._schedule_trip(uuid[],uuid,uuid,timestamptz,timestamptz,uuid) FROM PUBLIC, anon, authenticated");
+    expect(read("0025_assign_requests_keeps_trip_households.sql")).toContain("a split street is never restored here");
     expect(read("0021_breakdown_release_and_hypothesis_guard.sql")).toContain("DEMO muhitida gipotezani tasdiqlab bo‘lmaydi");
   });
 });

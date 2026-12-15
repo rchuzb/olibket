@@ -176,6 +176,13 @@
       "when": 1797324590209,
       "tag": "0024_demo_ai_allowance",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797324818382,
+      "tag": "0025_assign_requests_keeps_trip_households",
+      "breakpoints": true
     }
   ]
 }

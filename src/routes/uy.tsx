@@ -97,7 +97,8 @@ function HouseholdView({ hid }: { uid: string; hid: string }) {
   const { h, reqs, events, disputes, street,routes } = q.data;
   const active = reqs.find((r) => ["open", "assigned", "awaiting_confirmation", "disputed"].includes(r.status)) ?? null;
   const pendingEvent = events.find((e) => e.household_response === "pending");
-  const nr = street?.next_route_id ? routes.find((r) => r.id === street.next_route_id) ?? null : null;
+  // Next unfinished trip that actually includes this household (a street can be split across trips).
+  const nr = routes.filter((r) => ["scheduled", "in_progress", "delayed"].includes(r.status)).sort((a, b) => a.planned_start_at.localeCompare(b.planned_start_at))[0] ?? null;
   const linkedRoute = active?.assigned_route_id ? routes.find((r) => r.id === active.assigned_route_id) ?? null : null;
   const plan = linkedRoute ?? (!active ? nr : null);
   const planT = plan ? routeTimeliness(plan) : null;
