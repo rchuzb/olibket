@@ -9,7 +9,7 @@ import { LogoMark } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: "/sozlamalar" | "/uy" | "/bildirishnomalar" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
+type NavItem = { to: "/ai-dispetcher" | "/sozlamalar" | "/uy" | "/bildirishnomalar" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
 const nav: Record<Role, NavItem[]> = {
   household: [{ to: "/uy", label: "Bosh sahifa" }, { to: "/bildirishnomalar", label: "Bildirishnomalar" }, { to: "/hisob", label: "Hisob" }],
   driver: [{ to: "/haydovchi", label: "Bugungi yo‘nalish" }],
@@ -62,12 +62,12 @@ export function AppShell({ role, children, wide = false }: { role: Role; childre
           </nav>
           <div className="ml-auto flex items-center gap-1">
             {hasRole && <NotificationBell uid={session.user.id} home={homeOf[role]} />}
-            <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}>
+            <Button variant="ghost" size="sm" aria-label="Chiqish" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}>
               <LogOut /> <span className="hidden sm:inline">Chiqish</span>
             </Button>
           </div>
         </div>
-        {hasRole && role === "dispatcher" && <DispatcherNav className="grid grid-cols-5 border-t px-1 py-1 sm:hidden" compact />}
+        {hasRole && role === "dispatcher" && <DispatcherNav className="grid grid-cols-3 border-t px-1 py-1 sm:hidden" compact />}
         {hasRole && role !== "dispatcher" && nav[role].length > 1 && (
           <nav className="flex gap-1 overflow-x-auto border-t px-3 py-1.5 sm:hidden">
             {nav[role].map((n) => (
@@ -117,6 +117,7 @@ function DispatcherNav({ className, compact = false }: { className?: string; com
   const item = (active: boolean) => cn("rounded-md text-muted-foreground hover:bg-muted", compact ? "px-1 py-1.5 text-center text-xs" : "px-3 py-1.5 text-sm", active && "bg-accent text-accent-foreground font-medium");
   return (
     <nav aria-label="Dispetcher bo‘limlari" className={cn("gap-1", className)}>
+      <Link to="/ai-dispetcher" search={{ view: "planner" }} className={item(loc.pathname === "/ai-dispetcher")} aria-current={loc.pathname === "/ai-dispetcher" ? "page" : undefined}>AI</Link>
       {DISP_TABS.map(([v, l]) => (
         <Link key={v} to="/dispetcher" search={{ tab: v }} aria-current={tab === v ? "page" : undefined} className={item(tab === v)}>{l}</Link>
       ))}

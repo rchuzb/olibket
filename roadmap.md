@@ -27,3 +27,14 @@ Open (needs decisions/integrations): organization (multi-tenant) isolation, staf
 - [x] Unified "Murojaatlar" workspace
 - [x] Driver: short empty state, route card with "Boshlash", focused "Keyingi uy", visible "Muammo", secondary details collapsed
 - [ ] Browser run of active-route driver flow, attention items and saves on isolated test data (current demo has no open work; not reset without permission)
+
+## OlibKet 2.0
+- [x] P0 core: numeric fleet capacities, estimates, hard scheduling validation
+- [x] P0 core: persistent capacity-aware Copilot recommendations and supervised approval
+- [x] P0 core: breakdown incidents, remaining stops and approved replacement
+- [x] P0 core: persistent efficiency calculations, interview evidence and pilot records
+- [x] P0 core: authorized conversational assistant with deterministic fallback
+- [x] P0 core: isolated four-street synthetic scenario; tests and connected verification
+- [ ] Remaining P0 breadth: household-level splitting of oversized streets, measured load calibration, complete repair/pilot editing and approval workflows; no claim of full P0 completion
+- [ ] P1: geographic hierarchy, special orders, business/contracts/PDFs, versioned tariffs (after P0 verification)
+- [ ] P2: external integrations and multi-company production onboarding

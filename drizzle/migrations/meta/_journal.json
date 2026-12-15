@@ -71,6 +71,34 @@
       "when": 1795873907008,
       "tag": "0009_add_street_to_route",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797317925345,
+      "tag": "0010_olibket2_copilot_capacity_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797318241737,
+      "tag": "0011_copilot_validation_and_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797318442554,
+      "tag": "0012_reconcile_load_corrections_and_demo_reset",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797318471309,
+      "tag": "0013_partial_weight_atomic_recording",
+      "breakpoints": true
     }
   ]
 }

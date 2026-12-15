@@ -233,6 +233,7 @@ function Dispatcher() {
       <div className="min-w-0">
         <h1 className="font-display text-2xl font-extrabold">Dispetcher boshqaruvi</h1>
         <p className="text-sm text-muted-foreground">Real vaqtda · Asia/Tashkent</p>
+        <Button asChild variant="outline" className="mt-3"><Link to="/ai-dispetcher" search={{ view: "planner" }}>AI dispetcher — sig‘imga mos reyslar</Link></Button>
       </div>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsContent value="bugun" forceMount className="space-y-6 data-[state=inactive]:hidden">

@@ -54,8 +54,8 @@ export function useMe() {
   return { ready, session, uid, me: q.data, loading: !ready || (!!uid && q.isLoading), error: q.error };
 }
 
-export function homeFor(roles: Role[]): "/dispetcher" | "/haydovchi" | "/uy" | "/" {
-  if (roles.includes("dispatcher")) return "/dispetcher";
+export function homeFor(roles: Role[]): "/ai-dispetcher" | "/haydovchi" | "/uy" | "/" {
+  if (roles.includes("dispatcher")) return "/ai-dispetcher";
   if (roles.includes("driver")) return "/haydovchi";
   if (roles.includes("household")) return "/uy";
   return "/";

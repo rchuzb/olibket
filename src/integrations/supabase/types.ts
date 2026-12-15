@@ -14,6 +14,79 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_recommendations: {
+        Row: {
+          created_at: string
+          created_by: string
+          driver_id: string
+          estimated_kg: number
+          explanation: string
+          id: string
+          is_demo: boolean
+          planned_end_at: string
+          planned_start_at: string
+          priority: string
+          review_note: string | null
+          reviewed_at: string | null
+          route_id: string | null
+          status: string
+          street_ids: string[]
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          driver_id: string
+          estimated_kg: number
+          explanation: string
+          id?: string
+          is_demo?: boolean
+          planned_end_at: string
+          planned_start_at: string
+          priority: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          route_id?: string | null
+          status?: string
+          street_ids: string[]
+          vehicle_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          driver_id?: string
+          estimated_kg?: number
+          explanation?: string
+          id?: string
+          is_demo?: boolean
+          planned_end_at?: string
+          planned_start_at?: string
+          priority?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          route_id?: string | null
+          status?: string
+          street_ids?: string[]
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_recommendations_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_recommendations_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_events: {
         Row: {
           action: string
@@ -22,8 +95,9 @@ export type Database = {
           entity_id: string | null
           entity_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
@@ -31,7 +105,7 @@ export type Database = {
           entity_id?: string | null
           entity_type: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
         }
         Update: {
           action?: string
@@ -40,9 +114,77 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
         }
         Relationships: []
+      }
+      breakdown_incidents: {
+        Row: {
+          id: string
+          latitude: number | null
+          longitude: number | null
+          occurred_at: string
+          reason: string
+          repair_note: string | null
+          replacement_vehicle_id: string | null
+          reported_by: string
+          resolved_at: string | null
+          route_id: string
+          status: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          occurred_at?: string
+          reason: string
+          repair_note?: string | null
+          replacement_vehicle_id?: string | null
+          reported_by: string
+          resolved_at?: string | null
+          route_id: string
+          status?: string
+          vehicle_id: string
+        }
+        Update: {
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          occurred_at?: string
+          reason?: string
+          repair_note?: string | null
+          replacement_vehicle_id?: string | null
+          reported_by?: string
+          resolved_at?: string | null
+          route_id?: string
+          status?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "breakdown_incidents_replacement_vehicle_id_fkey"
+            columns: ["replacement_vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "breakdown_incidents_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "breakdown_incidents_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       collection_corrections: {
         Row: {
@@ -60,7 +202,9 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
+          _apply_correction: undefined | null
         }
+        ComputedFields: "_apply_correction"
         Insert: {
           collection_event_id: string
           created_at?: string
@@ -105,6 +249,8 @@ export type Database = {
       }
       collection_events: {
         Row: {
+          collected_weight_kg: number | null
+          collection_vehicle_id: string | null
           driver_note: string | null
           driver_outcome: Database["public"]["Enums"]["driver_outcome"]
           driver_recorded_at: string
@@ -116,7 +262,10 @@ export type Database = {
           route_id: string
           waste_request_id: string | null
         }
+        ComputedFields: never
         Insert: {
+          collected_weight_kg?: number | null
+          collection_vehicle_id?: string | null
           driver_note?: string | null
           driver_outcome: Database["public"]["Enums"]["driver_outcome"]
           driver_recorded_at?: string
@@ -129,6 +278,8 @@ export type Database = {
           waste_request_id?: string | null
         }
         Update: {
+          collected_weight_kg?: number | null
+          collection_vehicle_id?: string | null
           driver_note?: string | null
           driver_outcome?: Database["public"]["Enums"]["driver_outcome"]
           driver_recorded_at?: string
@@ -141,6 +292,13 @@ export type Database = {
           waste_request_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "collection_events_collection_vehicle_id_fkey"
+            columns: ["collection_vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "collection_events_household_id_fkey"
             columns: ["household_id"]
@@ -171,6 +329,7 @@ export type Database = {
           household_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           account_number: string
           balance_uzs?: number
@@ -204,6 +363,7 @@ export type Database = {
           receipt_number: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           amount_uzs: number
@@ -248,6 +408,7 @@ export type Database = {
           resolved_by: string | null
           status: Database["public"]["Enums"]["dispute_status"]
         }
+        ComputedFields: never
         Insert: {
           collection_event_id: string
           created_at?: string
@@ -291,11 +452,77 @@ export type Database = {
           },
         ]
       }
+      efficiency_reports: {
+        Row: {
+          basis: string
+          created_at: string
+          created_by: string
+          id: string
+          inputs: NonNullable<Json>
+          period_date: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          basis: string
+          created_at?: string
+          created_by: string
+          id?: string
+          inputs: NonNullable<Json>
+          period_date: string
+          title: string
+        }
+        Update: {
+          basis?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          inputs?: NonNullable<Json>
+          period_date?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      estimation_settings: {
+        Row: {
+          id: boolean
+          more_max: number
+          more_min: number
+          one_bag_max: number
+          one_bag_min: number
+          two_three_max: number
+          two_three_min: number
+          unrequested_household_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          more_max?: number
+          more_min?: number
+          one_bag_max?: number
+          one_bag_min?: number
+          two_three_max?: number
+          two_three_min?: number
+          unrequested_household_kg?: number
+        }
+        Update: {
+          id?: boolean
+          more_max?: number
+          more_min?: number
+          one_bag_max?: number
+          one_bag_min?: number
+          two_three_max?: number
+          two_three_min?: number
+          unrequested_household_kg?: number
+        }
+        Relationships: []
+      }
       household_members: {
         Row: {
           household_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           household_id: string
           user_id: string
@@ -326,6 +553,7 @@ export type Database = {
           resident_count: number
           street_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           house_number: string
@@ -358,6 +586,71 @@ export type Database = {
           },
         ]
       }
+      hypothesis_validation: {
+        Row: {
+          evidence_notes: string | null
+          id: boolean
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          evidence_notes?: string | null
+          id?: boolean
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          evidence_notes?: string | null
+          id?: boolean
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      interview_evidence: {
+        Row: {
+          company_name: string
+          created_at: string
+          created_by: string
+          evidence_notes: string
+          id: string
+          interview_date: string
+          pilot_conditions: string | null
+          pilot_willing: boolean
+          problems: string
+          respondent_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_name: string
+          created_at?: string
+          created_by: string
+          evidence_notes: string
+          id?: string
+          interview_date: string
+          pilot_conditions?: string | null
+          pilot_willing?: boolean
+          problems: string
+          respondent_role: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          created_by?: string
+          evidence_notes?: string
+          id?: string
+          interview_date?: string
+          pilot_conditions?: string | null
+          pilot_willing?: boolean
+          problems?: string
+          respondent_role?: string
+        }
+        Relationships: []
+      }
       notification_deliveries: {
         Row: {
           channel: string
@@ -368,6 +661,7 @@ export type Database = {
           notification_id: string
           provider_reference: string | null
         }
+        ComputedFields: never
         Insert: {
           channel: string
           created_at?: string
@@ -409,6 +703,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -440,21 +735,91 @@ export type Database = {
           actor_user_id: string
           created_at: string
           id: string
-          result: Json
+          result: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           actor_user_id: string
           created_at?: string
           id: string
-          result: Json
+          result: NonNullable<Json>
         }
         Update: {
           actor_user_id?: string
           created_at?: string
           id?: string
-          result?: Json
+          result?: NonNullable<Json>
         }
         Relationships: []
+      }
+      pilot_projects: {
+        Row: {
+          actual_metrics: NonNullable<Json>
+          approval_status: string
+          baseline_metrics: NonNullable<Json>
+          company_name: string
+          created_at: string
+          created_by: string
+          district: string
+          driver_id: string | null
+          duration_days: number
+          evidence_notes: string
+          household_count: number
+          id: string
+          mahallas: string
+          representative: string
+          start_date: string
+          target_metrics: NonNullable<Json>
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actual_metrics?: NonNullable<Json>
+          approval_status?: string
+          baseline_metrics?: NonNullable<Json>
+          company_name: string
+          created_at?: string
+          created_by: string
+          district: string
+          driver_id?: string | null
+          duration_days: number
+          evidence_notes: string
+          household_count: number
+          id?: string
+          mahallas: string
+          representative: string
+          start_date: string
+          target_metrics?: NonNullable<Json>
+          vehicle_id?: string | null
+        }
+        Update: {
+          actual_metrics?: NonNullable<Json>
+          approval_status?: string
+          baseline_metrics?: NonNullable<Json>
+          company_name?: string
+          created_at?: string
+          created_by?: string
+          district?: string
+          driver_id?: string | null
+          duration_days?: number
+          evidence_notes?: string
+          household_count?: number
+          id?: string
+          mahallas?: string
+          representative?: string
+          start_date?: string
+          target_metrics?: NonNullable<Json>
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pilot_projects_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -463,6 +828,7 @@ export type Database = {
           id: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string
@@ -483,6 +849,7 @@ export type Database = {
           route_id: string
           street_id: string
         }
+        ComputedFields: never
         Insert: {
           household_id: string
           route_id: string
@@ -523,6 +890,7 @@ export type Database = {
           stop_order: number
           street_id: string
         }
+        ComputedFields: never
         Insert: {
           route_id: string
           stop_order: number
@@ -568,6 +936,7 @@ export type Database = {
           status: Database["public"]["Enums"]["route_status"]
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           actual_completed_at?: string | null
           actual_started_at?: string | null
@@ -634,6 +1003,7 @@ export type Database = {
           updated_at: string
           waste_request_id: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string
           collection_event_id?: string | null
@@ -727,6 +1097,7 @@ export type Database = {
           created_at: string
           demand_threshold_percent: number
           demo_code: string | null
+          estimated_demo_weight_kg: number | null
           id: string
           is_demo: boolean
           last_completed_collection_at: string | null
@@ -738,11 +1109,13 @@ export type Database = {
           preparation_instruction_confirmed: boolean
           preparation_lead_minutes: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
           demand_threshold_percent?: number
           demo_code?: string | null
+          estimated_demo_weight_kg?: number | null
           id?: string
           is_demo?: boolean
           last_completed_collection_at?: string | null
@@ -759,6 +1132,7 @@ export type Database = {
           created_at?: string
           demand_threshold_percent?: number
           demo_code?: string | null
+          estimated_demo_weight_kg?: number | null
           id?: string
           is_demo?: boolean
           last_completed_collection_at?: string | null
@@ -778,6 +1152,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -790,27 +1165,111 @@ export type Database = {
         }
         Relationships: []
       }
-      vehicles: {
+      vehicle_capacity_records: {
         Row: {
-          capacity_note: string | null
-          display_name: string
+          action: string
+          created_at: string
+          event_id: string | null
           id: string
-          operational_status: Database["public"]["Enums"]["vehicle_status"]
-          plate_number: string
+          route_id: string
+          source: string
+          vehicle_id: string
+          weight_kg: number
         }
+        ComputedFields: never
         Insert: {
-          capacity_note?: string | null
-          display_name: string
+          action: string
+          created_at?: string
+          event_id?: string | null
           id?: string
-          operational_status?: Database["public"]["Enums"]["vehicle_status"]
-          plate_number: string
+          route_id: string
+          source: string
+          vehicle_id: string
+          weight_kg: number
         }
         Update: {
-          capacity_note?: string | null
-          display_name?: string
+          action?: string
+          created_at?: string
+          event_id?: string | null
           id?: string
+          route_id?: string
+          source?: string
+          vehicle_id?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_capacity_records_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "collection_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_capacity_records_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_capacity_records_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicles: {
+        Row: {
+          assigned_mahallas: string[]
+          capacity_note: string | null
+          current_load_kg: number
+          display_name: string
+          fuel_l_per_100km: number | null
+          id: string
+          is_demo: boolean
+          last_inspection_date: string | null
+          operational_status: Database["public"]["Enums"]["vehicle_status"]
+          payload_capacity_kg: number | null
+          plate_number: string
+          safety_margin_percent: number
+          supported_waste: string[]
+          vehicle_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_mahallas?: string[]
+          capacity_note?: string | null
+          current_load_kg?: number
+          display_name: string
+          fuel_l_per_100km?: number | null
+          id?: string
+          is_demo?: boolean
+          last_inspection_date?: string | null
           operational_status?: Database["public"]["Enums"]["vehicle_status"]
+          payload_capacity_kg?: number | null
+          plate_number: string
+          safety_margin_percent?: number
+          supported_waste?: string[]
+          vehicle_type?: string
+        }
+        Update: {
+          assigned_mahallas?: string[]
+          capacity_note?: string | null
+          current_load_kg?: number
+          display_name?: string
+          fuel_l_per_100km?: number | null
+          id?: string
+          is_demo?: boolean
+          last_inspection_date?: string | null
+          operational_status?: Database["public"]["Enums"]["vehicle_status"]
+          payload_capacity_kg?: number | null
           plate_number?: string
+          safety_margin_percent?: number
+          supported_waste?: string[]
+          vehicle_type?: string
         }
         Relationships: []
       }
@@ -821,21 +1280,26 @@ export type Database = {
           closure_reason: string | null
           created_at: string
           estimated_amount: Database["public"]["Enums"]["waste_amount"]
+          estimated_weight_kg: number | null
           household_id: string
           id: string
           is_demo: boolean
           status: Database["public"]["Enums"]["request_status"]
+          weight_source: string
         }
+        ComputedFields: never
         Insert: {
           assigned_route_id?: string | null
           closed_at?: string | null
           closure_reason?: string | null
           created_at?: string
           estimated_amount: Database["public"]["Enums"]["waste_amount"]
+          estimated_weight_kg?: number | null
           household_id: string
           id?: string
           is_demo?: boolean
           status?: Database["public"]["Enums"]["request_status"]
+          weight_source?: string
         }
         Update: {
           assigned_route_id?: string | null
@@ -843,10 +1307,12 @@ export type Database = {
           closure_reason?: string | null
           created_at?: string
           estimated_amount?: Database["public"]["Enums"]["waste_amount"]
+          estimated_weight_kg?: number | null
           household_id?: string
           id?: string
           is_demo?: boolean
           status?: Database["public"]["Enums"]["request_status"]
+          weight_source?: string
         }
         Relationships: [
           {
@@ -872,7 +1338,10 @@ export type Database = {
     Functions: {
       _apply_correction: {
         Args: {
-          _c: Database["public"]["Tables"]["collection_corrections"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["collection_corrections"]["Row"],
+            Database["public"]["Tables"]["collection_corrections"]["ComputedFields"]
+          >
         }
         Returns: undefined
       }
@@ -880,8 +1349,12 @@ export type Database = {
         Args: { _action: string; _eid: string; _etype: string; _meta?: Json }
         Returns: undefined
       }
-      _expire_confirmations: { Args: never; Returns: number }
+      _expire_confirmations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       _fmt: { Args: { _t: string }; Returns: string }
+      _household_weight: { Args: { p_household: string }; Returns: number }
       _notify: {
         Args: {
           _body: string
@@ -931,7 +1404,11 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
       }
-      _seed_demo_commitment: { Args: never; Returns: undefined }
+      _route_remaining_kg: { Args: { p_route: string }; Returns: number }
+      _seed_demo_commitment: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       add_street_to_route: {
         Args: {
           p_key: string
@@ -941,11 +1418,24 @@ export type Database = {
         }
         Returns: Json
       }
+      ai_dispatch_dataset: { Args: Record<PropertyKey, never>; Returns: Json }
       assign_open_requests: { Args: { p_route: string }; Returns: number }
       complete_route: {
         Args: { p_note: string; p_route: string }
         Returns: undefined
       }
+      configure_ai_vehicle: {
+        Args: {
+          p_capacity: number
+          p_categories: string[]
+          p_fuel: number
+          p_id: string
+          p_inspection: string
+          p_margin: number
+        }
+        Returns: undefined
+      }
+      configure_ai_vehicle_data: { Args: { p_data: Json }; Returns: undefined }
       correct_collection: {
         Args: {
           p_event: string
@@ -955,7 +1445,10 @@ export type Database = {
         }
         Returns: string
       }
-      demo_overdue_case: { Args: never; Returns: undefined }
+      demo_overdue_case: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       demo_pay: {
         Args: {
           p_amount: number
@@ -965,12 +1458,16 @@ export type Database = {
         }
         Returns: string
       }
-      demo_reset: { Args: never; Returns: undefined }
-      demo_signal_house7: { Args: never; Returns: string }
-      demo_simulate_72h: { Args: never; Returns: number }
-      dispatcher_summary: { Args: never; Returns: Json }
+      demo_reset: { Args: Record<PropertyKey, never>; Returns: undefined }
+      demo_signal_house7: { Args: Record<PropertyKey, never>; Returns: string }
+      demo_simulate_72h: { Args: Record<PropertyKey, never>; Returns: number }
+      dispatcher_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       driver_sees_household: { Args: { _household: string }; Returns: boolean }
-      expire_confirmations: { Args: never; Returns: number }
+      driver_unload: { Args: { p_route: string }; Returns: undefined }
+      expire_confirmations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -989,7 +1486,7 @@ export type Database = {
         Returns: string
       }
       mark_notifications_read: { Args: { p_ids: string[] }; Returns: undefined }
-      operational_dataset: { Args: never; Returns: Json }
+      operational_dataset: { Args: Record<PropertyKey, never>; Returns: Json }
       operational_report: {
         Args: { p_from: string; p_to: string }
         Returns: Json
@@ -1012,17 +1509,103 @@ export type Database = {
         }
         Returns: string
       }
+      record_collection_weight: {
+        Args: {
+          p_household: string
+          p_note: string
+          p_outcome: Database["public"]["Enums"]["driver_outcome"]
+          p_route: string
+          p_weight: number
+        }
+        Returns: string
+      }
       report_breakdown: {
         Args: { p_note: string; p_route: string }
+        Returns: undefined
+      }
+      resolve_breakdown: {
+        Args: {
+          p_end: string
+          p_incident: string
+          p_start: string
+          p_vehicle: string
+        }
         Returns: undefined
       }
       respond_collection: {
         Args: { p_description: string; p_event: string; p_response: string }
         Returns: undefined
       }
+      review_ai_recommendation: {
+        Args: { p_approve: boolean; p_id: string; p_note: string }
+        Returns: string
+      }
       review_correction: {
         Args: { p_approve: boolean; p_correction: string; p_note: string }
         Returns: undefined
+      }
+      save_ai_recommendation: {
+        Args: {
+          p_driver: string
+          p_end: string
+          p_id: string
+          p_start: string
+          p_streets: string[]
+          p_vehicle: string
+        }
+        Returns: string
+      }
+      save_efficiency_report: {
+        Args: {
+          p_basis: string
+          p_date: string
+          p_inputs: Json
+          p_title: string
+        }
+        Returns: string
+      }
+      save_estimation_settings: {
+        Args: {
+          p_more_max: number
+          p_more_min: number
+          p_one_max: number
+          p_one_min: number
+          p_other: number
+          p_two_max: number
+          p_two_min: number
+        }
+        Returns: undefined
+      }
+      save_interview: {
+        Args: {
+          p_company: string
+          p_conditions: string
+          p_date: string
+          p_evidence: string
+          p_problems: string
+          p_role: string
+          p_willing: boolean
+        }
+        Returns: string
+      }
+      save_pilot: {
+        Args: {
+          p_actual: Json
+          p_baseline: Json
+          p_company: string
+          p_days: number
+          p_district: string
+          p_driver: string
+          p_evidence: string
+          p_households: number
+          p_mahallas: string
+          p_representative: string
+          p_start: string
+          p_status: string
+          p_target: Json
+          p_vehicle: string
+        }
+        Returns: string
       }
       schedule_route: {
         Args: {
@@ -1039,9 +1622,13 @@ export type Database = {
         Args: { p_key: string; p_message: string; p_route: string }
         Returns: undefined
       }
+      set_hypothesis_status: {
+        Args: { p_evidence: string; p_status: string }
+        Returns: undefined
+      }
       start_route: { Args: { p_route: string }; Returns: undefined }
       street_demand: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_households: number
           demand_households: number
