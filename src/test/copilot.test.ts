@@ -26,6 +26,7 @@ const vehicle: FleetVehicle = {
   last_inspection_date: null,
 };
 const street = (id: string, kg: number): PlanStreet => ({
+  households: [],
   street_id: id,
   name: id,
   neighborhood: "demo",

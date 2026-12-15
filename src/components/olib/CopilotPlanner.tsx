@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCopilotRefresh } from "./useCopilot";
+import { DailyPlanner } from "./DailyPlanner";
 export function CopilotPlanner({ data }: { data: CopilotDataset }) {
   const refresh = useCopilotRefresh();
   const [mode, setMode] = useState<"copilot" | "manual">("copilot");
@@ -144,7 +145,9 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
           </Button>
         </div>
       </div>
+      <DailyPlanner data={data} />
       <section aria-label="Reys rejalashtirish" className="space-y-4">
+        <h2 className="font-display text-lg font-bold">Bitta reysni qo‘lda tuzish</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full sm:w-44">
             <Label>Ma’lumotlar</Label>
@@ -270,8 +273,8 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
             )}
             {groups.blocked.map((s) => (
               <p key={s.street_id} className="mt-2 text-sm text-destructive">
-                {s.name}: {s.estimated_kg} kg sig‘imdan oshadi. Xonadon guruhlarini alohida
-                rejalashtirish kerak; avtomatik bo‘linmaydi.
+                {s.name}: {Math.round(s.estimated_kg)} kg bitta reys sig‘imidan oshadi. “AQILLI
+                REJALASHTIRISH” uni xonadon guruhlariga bo‘lib beradi.
               </p>
             ))}
           </div>
@@ -356,6 +359,8 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
                 </span>
               </div>
               <h3 className="mt-2 font-semibold">
+                {a.trip_no ? `${a.trip_no}-reys · ` : ""}
+                {a.household_ids ? `${a.household_ids.length} ta xonadon · ` : ""}
                 {a.street_ids
                   .map((id) => data.streets.find((s) => s.street_id === id)?.name ?? "Ko‘cha")
                   .join(" → ")}
@@ -388,9 +393,11 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
                     <Check />
                     Tasdiqlash
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => edit(a)}>
-                    Tahrirlash
-                  </Button>
+                  {!a.household_ids && (
+                    <Button size="sm" variant="outline" onClick={() => edit(a)}>
+                      Tahrirlash
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="ghost"

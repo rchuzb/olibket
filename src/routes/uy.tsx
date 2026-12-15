@@ -50,12 +50,12 @@ function HouseholdView({ hid }: { uid: string; hid: string }) {
         supabase.from("collection_events").select("*, routes(planned_start_at, planned_end_at)").eq("household_id", hid).order("driver_recorded_at", { ascending: false }).limit(20),
         supabase.from("disputes").select("*").eq("household_id", hid).order("created_at", { ascending: false }),
         supabase.rpc("street_demand"),
-        supabase.from("routes").select("*,route_streets(street_id)").order("created_at",{ascending:false}),
+        supabase.from("routes").select("*,route_streets(street_id),route_households(household_id)").order("created_at",{ascending:false}),
       ]);
       for (const r of [h, reqs, events, disputes, demand,routes]) if (r.error) throw r.error;
       if(!h.data)throw new Error("Xonadon topilmadi");
       const street = (demand.data ?? []).find((d) => d.street_id === h.data.street_id) ?? null;
-      return { h: h.data, reqs: reqs.data ?? [], events: events.data ?? [], disputes: disputes.data ?? [], street, routes:(routes.data??[]).filter(r=>r.route_streets.some(s=>s.street_id===h.data.street_id)) };
+      return { h: h.data, reqs: reqs.data ?? [], events: events.data ?? [], disputes: disputes.data ?? [], street, routes:(routes.data??[]).filter(r=>r.route_streets.some(s=>s.street_id===h.data.street_id)&&r.route_households.some(x=>x.household_id===hid)) };
     },
   });
 

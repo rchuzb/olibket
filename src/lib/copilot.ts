@@ -29,6 +29,8 @@ export const streetSchema = z.object({
   next_route_id: z.string().nullable(),
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
+  /** Active households not yet on an unfinished trip, in house order, with estimated weight. */
+  households: z.array(z.object({ id: z.string(), house_number: z.string(), kg: num })).default([]),
 });
 const routeSchema = z.object({
   id: z.string(),
@@ -55,6 +57,10 @@ export const recommendationSchema = z.object({
   status: z.string(),
   route_id: z.string().nullable(),
   is_demo: z.boolean(),
+  household_ids: z.array(z.string()).nullable().default(null),
+  plan_id: z.string().nullable().default(null),
+  trip_no: z.number().nullable().default(null),
+  distance_km: z.number().nullable().default(null),
 });
 const incidentSchema = z.object({
   id: z.string(),
@@ -85,6 +91,18 @@ export const datasetSchema = z.object({
     more_max: num,
     unrequested_household_kg: num,
   }),
+  organization: z
+    .object({
+      name: z.string(),
+      is_demo: z.boolean(),
+      depot_latitude: z.number().nullable(),
+      depot_longitude: z.number().nullable(),
+      disposal_latitude: z.number().nullable(),
+      disposal_longitude: z.number().nullable(),
+      disposal_name: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
 });
 export type FleetVehicle = z.infer<typeof vehicleSchema>;
 export type PlanStreet = z.infer<typeof streetSchema>;
@@ -291,4 +309,171 @@ export function assistantAnswer(intent: string, data: CopilotDataset) {
         )
         .join("\n")
     : "Hozir yangi reys talab qiladigan ko‘cha aniqlanmadi.";
+}
+
+
+// ---- Whole-day planning with household-level street splitting ----
+export type PlanStop = { streetId: string; name: string; householdIds: string[]; houses: string; households: number; kg: number; urgent: boolean; reason: string; isDemo: boolean };
+export type PlanTrip = { id: string; tripNo: number; vehicleId: string; driverId: string; start: string; end: string; stops: PlanStop[]; kg: number; capacity: number; km: number | null; fuelL: number | null };
+export type DayPlan = {
+  trips: PlanTrip[];
+  /** Streets served by more than one trip because their load exceeds one usable vehicle load. */
+  splits: { streetId: string; name: string; totalKg: number; parts: { tripNo: number; houses: string; households: number; kg: number }[] }[];
+  /** Single households heavier than any usable vehicle load: a dispatcher must decide. */
+  exceptions: { streetId: string; name: string; house: string; kg: number }[];
+  unplanned: { streetId: string; name: string; households: number; kg: number }[];
+  missing: string[];
+  /** Hypothetical comparison: every street served by its own round trips. */
+  baseline: { trips: number; km: number | null };
+  planKm: number | null;
+  planFuelL: number | null;
+};
+export type PlanOptions = { start: string; tripMinutes?: number; unloadMinutes?: number; shiftHours?: number; now?: number; newId?: () => string };
+type Point = { latitude: number | null; longitude: number | null };
+const km = (a: Point, b: Point) => geographicKm(a as PlanStreet, b as PlanStreet);
+const houseRange = (list: { house_number: string }[]) => {
+  const first = list[0]?.house_number ?? "";
+  const last = list[list.length - 1]?.house_number ?? "";
+  return list.length <= 1 ? `${first}-uy` : `${first}–${last}-uylar`;
+};
+/**
+ * Deterministic day plan for every eligible street: mandatory deadlines first, then demand.
+ * Never exceeds usable capacity, never assigns a household twice, splits a street only when it must.
+ * Distances are straight-line estimates, not a road route.
+ */
+export function planDay(data: CopilotDataset, opt: PlanOptions): DayPlan {
+  const now = opt.now ?? Date.now();
+  const tripMs = (opt.tripMinutes ?? 120) * 60000;
+  const unloadMs = (opt.unloadMinutes ?? 40) * 60000;
+  const startMs = Date.parse(opt.start);
+  const shiftEnd = startMs + (opt.shiftHours ?? 10) * 3600000;
+  const newId = opt.newId ?? (() => crypto.randomUUID());
+  const missing: string[] = [];
+  const fleet = data.vehicles
+    .flatMap((v) => {
+      if (v.operational_status === "broken" || v.payload_capacity_kg === null || !v.supported_waste.includes("household")) return [];
+      const cap = v.payload_capacity_kg * (1 - v.safety_margin_percent / 100);
+      return cap > 0 ? [{ v, cap }] : [];
+    })
+    .sort((a, b) => b.cap - a.cap || a.v.display_name.localeCompare(b.v.display_name));
+  const crews = fleet.slice(0, data.drivers.length).flatMap((f, i) => {
+    const d = data.drivers[i];
+    return d ? [{ ...f, driver: d, free: startMs, pos: null as Point | null, active: true, last: null as PlanTrip | null }] : [];
+  });
+  if (fleet.length === 0) missing.push("Sig‘imi ma’lum, soz va maishiy chiqindiga mos transport yo‘q.");
+  if (data.drivers.length === 0) missing.push("Haydovchi biriktirilmagan.");
+  if (fleet.length > data.drivers.length && data.drivers.length > 0) missing.push(`${fleet.length} ta mos transportga ${data.drivers.length} ta haydovchi bor: reyslar ketma-ket rejalashtirildi.`);
+  for (const c of crews) if (c.v.current_load_kg > 0) missing.push(`${c.v.display_name} yuklangan (${Math.round(c.v.current_load_kg)} kg): birinchi reysdan oldin yuk tushirilishi kerak.`);
+  const org = data.organization;
+  const depot: Point = { latitude: org?.depot_latitude ?? null, longitude: org?.depot_longitude ?? null };
+  const dump: Point = { latitude: org?.disposal_latitude ?? null, longitude: org?.disposal_longitude ?? null };
+  if (depot.latitude === null || dump.latitude === null) missing.push("Avtobaza yoki poligon joylashuvi kiritilmagan: masofa va yoqilg‘i hisoblanmadi.");
+
+  const maxCap = crews.reduce((m, c) => Math.max(m, c.cap), 0);
+  const exceptions: DayPlan["exceptions"] = [];
+  const queue = data.streets
+    .filter((s) => s.households.length > 0 && (s.demand_households > 0 || priority(s, now).urgent))
+    .sort((a, b) => priority(b, now).score - priority(a, now).score || a.name.localeCompare(b.name))
+    .map((s) => ({
+      s,
+      total: s.households.reduce((n, h) => n + h.kg, 0),
+      items: s.households.filter((h) => {
+        if (maxCap > 0 && h.kg > maxCap) {
+          exceptions.push({ streetId: s.street_id, name: s.name, house: h.house_number, kg: h.kg });
+          return false;
+        }
+        return true;
+      }),
+    }));
+  const baselineTrips = maxCap > 0 ? queue.reduce((n, q) => n + Math.ceil(q.items.reduce((k, h) => k + h.kg, 0) / maxCap), 0) : 0;
+  let baselineKm: number | null = 0;
+  for (const q of queue) {
+    const a = km(depot, q.s), b = km(q.s, dump), c = km(dump, depot);
+    const trips = maxCap > 0 ? Math.ceil(q.items.reduce((k, h) => k + h.kg, 0) / maxCap) : 0;
+    baselineKm = baselineKm === null || a === null || b === null || c === null ? null : baselineKm + trips * (a + b + c);
+  }
+  const busy = (c: (typeof crews)[number], from: number) => {
+    let t = from;
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const r of data.routes) {
+        if ((r.vehicle_id === c.v.id || r.driver_id === c.driver.id) && Date.parse(r.planned_start_at) < t + tripMs && t < Date.parse(r.planned_end_at) + unloadMs) {
+          t = Date.parse(r.planned_end_at) + unloadMs;
+          moved = true;
+        }
+      }
+    }
+    return t;
+  };
+  const trips: PlanTrip[] = [];
+  const eps = 1e-6;
+  while (queue.some((q) => q.items.length > 0)) {
+    const open = crews.filter((c) => c.active);
+    const crew = open.sort((a, b) => a.free - b.free)[0];
+    if (!crew) break;
+    const start = busy(crew, crew.free);
+    if (start + tripMs > shiftEnd) {
+      crew.active = false;
+      continue;
+    }
+    let left = crew.cap - (trips.some((t) => t.vehicleId === crew.v.id) ? 0 : crew.v.current_load_kg);
+    const stops: PlanStop[] = [];
+    for (const q of queue) {
+      if (q.items.length === 0 || left <= eps) continue;
+      if (stops[0] && stops[0].isDemo !== q.s.is_demo) continue;
+      const total = q.items.reduce((n, h) => n + h.kg, 0);
+      let take = q.items;
+      if (total > left + eps) {
+        if (stops.length > 0 && total <= crew.cap + eps) break; // keep the street whole in the next trip
+        let sum = 0;
+        take = [];
+        for (const h of q.items) {
+          if (sum + h.kg > left + eps) break;
+          sum += h.kg;
+          take.push(h);
+        }
+        if (take.length === 0) break;
+      }
+      const p = priority(q.s, now);
+      const kg = take.reduce((n, h) => n + h.kg, 0);
+      stops.push({ streetId: q.s.street_id, name: q.s.name, householdIds: take.map((h) => h.id), houses: houseRange(take), households: take.length, kg, urgent: p.urgent, reason: p.reason, isDemo: q.s.is_demo });
+      q.items = q.items.slice(take.length);
+      left -= kg;
+      if (take.length && q.items.length) break; // the street was split: this trip is full
+    }
+    if (stops.length === 0) {
+      crew.active = false;
+      continue;
+    }
+    const kg = stops.reduce((n, x) => n + x.kg, 0);
+    let dist: number | null = 0;
+    let pos: Point = crew.pos ?? depot;
+    for (const st of stops) {
+      const street = data.streets.find((x) => x.street_id === st.streetId);
+      const leg = street ? km(pos, street) : null;
+      dist = dist === null || leg === null ? null : dist + leg;
+      if (street) pos = street;
+    }
+    const toDump = km(pos, dump);
+    dist = dist === null || toDump === null ? null : dist + toDump;
+    const trip: PlanTrip = { id: newId(), tripNo: trips.length + 1, vehicleId: crew.v.id, driverId: crew.driver.id, start: new Date(start).toISOString(), end: new Date(start + tripMs).toISOString(), stops, kg, capacity: crew.cap, km: dist, fuelL: null };
+    trips.push(trip);
+    crew.free = start + tripMs + unloadMs;
+    crew.pos = dump;
+    crew.last = trip;
+  }
+  const home = km(dump, depot);
+  for (const c of crews) if (c.last) c.last.km = c.last.km === null || home === null ? null : c.last.km + home;
+  for (const t of trips) {
+    const fuel = data.vehicles.find((v) => v.id === t.vehicleId)?.fuel_l_per_100km ?? null;
+    t.fuelL = t.km !== null && fuel !== null ? (t.km * fuel) / 100 : null;
+  }
+  if (trips.some((t) => t.km !== null && t.fuelL === null)) missing.push("Ayrim transportlarning yoqilg‘i sarfi kiritilmagan.");
+  const splits = queue.flatMap((q) => {
+    const parts = trips.flatMap((t) => t.stops.filter((x) => x.streetId === q.s.street_id).map((x) => ({ tripNo: t.tripNo, houses: x.houses, households: x.households, kg: x.kg })));
+    return parts.length > 1 ? [{ streetId: q.s.street_id, name: q.s.name, totalKg: q.total, parts }] : [];
+  });
+  const unplanned = queue.filter((q) => q.items.length > 0).map((q) => ({ streetId: q.s.street_id, name: q.s.name, households: q.items.length, kg: q.items.reduce((n, h) => n + h.kg, 0) }));
+  const sum = (pick: (t: PlanTrip) => number | null) => trips.reduce<number | null>((n, t) => { const x = pick(t); return n === null || x === null ? null : n + x; }, 0);
+  return { trips, splits, exceptions, unplanned, missing, baseline: { trips: baselineTrips, km: baselineKm }, planKm: trips.length ? sum((t) => t.km) : null, planFuelL: trips.length ? sum((t) => t.fuelL) : null };
 }

@@ -141,6 +141,13 @@
       "when": 1797322744479,
       "tag": "0019_business_accounts_and_contract_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797323121699,
+      "tag": "0020_daily_plan_household_segments",
+      "breakpoints": true
     }
   ]
 }

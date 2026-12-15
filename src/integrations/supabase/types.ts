@@ -18,12 +18,16 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          distance_km: number | null
+          distance_source: string | null
           driver_id: string
           estimated_kg: number
           explanation: string
+          household_ids: string[] | null
           id: string
           is_demo: boolean
           organization_id: string
+          plan_id: string | null
           planned_end_at: string
           planned_start_at: string
           priority: string
@@ -32,18 +36,23 @@ export type Database = {
           route_id: string | null
           status: string
           street_ids: string[]
+          trip_no: number | null
           vehicle_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
+          distance_km?: number | null
+          distance_source?: string | null
           driver_id: string
           estimated_kg: number
           explanation: string
+          household_ids?: string[] | null
           id?: string
           is_demo?: boolean
           organization_id?: string
+          plan_id?: string | null
           planned_end_at: string
           planned_start_at: string
           priority: string
@@ -52,17 +61,22 @@ export type Database = {
           route_id?: string | null
           status?: string
           street_ids: string[]
+          trip_no?: number | null
           vehicle_id: string
         }
         Update: {
           created_at?: string
           created_by?: string
+          distance_km?: number | null
+          distance_source?: string | null
           driver_id?: string
           estimated_kg?: number
           explanation?: string
+          household_ids?: string[] | null
           id?: string
           is_demo?: boolean
           organization_id?: string
+          plan_id?: string | null
           planned_end_at?: string
           planned_start_at?: string
           priority?: string
@@ -71,6 +85,7 @@ export type Database = {
           route_id?: string | null
           status?: string
           street_ids?: string[]
+          trip_no?: number | null
           vehicle_id?: string
         }
         Relationships: [
@@ -1938,9 +1953,30 @@ export type Database = {
         Returns: undefined
       }
       _route_remaining_kg: { Args: { p_route: string }; Returns: number }
+      _schedule_trip: {
+        Args: {
+          p_driver: string
+          p_end: string
+          p_households: string[]
+          p_key: string
+          p_start: string
+          p_vehicle: string
+        }
+        Returns: string
+      }
       _seed_demo_commitment: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      _trip_check: {
+        Args: {
+          p_driver: string
+          p_end: string
+          p_households: string[]
+          p_start: string
+          p_vehicle: string
+        }
+        Returns: number
       }
       active_demo_org_count: {
         Args: Record<PropertyKey, never>
@@ -2103,6 +2139,10 @@ export type Database = {
         Args: { p_approve: boolean; p_correction: string; p_note: string }
         Returns: undefined
       }
+      review_daily_plan: {
+        Args: { p_approve: boolean; p_note: string; p_plan: string }
+        Returns: number
+      }
       same_org_user: { Args: { _user: string }; Returns: boolean }
       save_ai_recommendation: {
         Args: {
@@ -2116,6 +2156,10 @@ export type Database = {
         Returns: string
       }
       save_business_account: { Args: { p_data: Json }; Returns: string }
+      save_daily_plan: {
+        Args: { p_plan: string; p_trips: Json }
+        Returns: number
+      }
       save_efficiency_report: {
         Args: {
           p_basis: string
