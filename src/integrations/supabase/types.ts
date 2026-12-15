@@ -843,6 +843,30 @@ export type Database = {
         }
         Relationships: []
       }
+      retired_demo_accounts: {
+        Row: {
+          retired_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          retired_at?: string
+          user_id: string
+        }
+        Update: {
+          retired_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retired_demo_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       route_households: {
         Row: {
           household_id: string
@@ -1444,6 +1468,10 @@ export type Database = {
           p_reason: string
         }
         Returns: string
+      }
+      demo_account_access_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       demo_overdue_case: {
         Args: Record<PropertyKey, never>

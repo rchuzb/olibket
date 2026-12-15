@@ -3,8 +3,11 @@
 - [x] Restrict global confirmation expiry to dispatchers; remove household-triggered expiration
 - [x] Require current driver membership for route-household and service-ticket reads
 - [x] Verify household loading, household/driver expiration denial, retained reads, 89 tests, and independent review
-- [ ] Disable public demo sign-in and secure exposed demo accounts (awaiting owner confirmation)
-- [ ] Remove household-controlled simulated balance credits while preserving history (awaiting owner confirmation)
+- [x] Remove public credentials and demo sign-in; rotate all twelve passwords and revoke refresh sessions
+- [x] Deny retired accounts' old access tokens without deleting operational records or role/membership history
+- [x] Disable simulated payment credits and preserve historical billing during demo resets
+- [x] Verify all twelve retired-session denials, direct payment denial, private sign-in form, mocked historical receipts, and 93 tests
+- [x] Address independent review's street-demand bypass with the same retired-account guard; verify deployed helper checks
 
 ## Agent integrations
 - [x] Managed OAuth activation, protected read-only MCP tools and consent/login return flow

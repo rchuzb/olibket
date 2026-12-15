@@ -36,6 +36,8 @@ use the editor.
 - Demo controls only touch streets.is_demo records. Why: never manipulate real data.
 - Global confirmation expiry requires the current dispatcher role; household reads never invoke it. Why: residents cannot close other households' requests.
 - Route-household and service-ticket driver reads require current driver membership and route assignment. Why: historical assignment must not preserve removed staff access.
+- Retired public demo identities are denied through shared role/membership checks, restrictive read policies, and mutation triggers. Why: password rotation alone does not invalidate old access tokens.
+- Demo billing is read-only; demo_pay is denied and demo_reset preserves balances and transaction history. Why: simulations cannot manufacture credits or erase settled history.
 
 - Snapshot route households on route-street insertion; use operational_dataset for execution/report reads. Why: preserve denominators and share one authorized data source.
 - Model missed-service tickets independently and mirror collection disputes without altering original statements. Why: complaints can precede any collection attempt.

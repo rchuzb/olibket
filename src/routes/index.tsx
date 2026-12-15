@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, Loader2, Route as RouteIcon, Truck, LayoutDashboard } from "lucide-react";
+import { Loader2, Route as RouteIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,13 +26,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-const DEMO_PASSWORD = "OlibKet-demo-2026";
-const demo = [
-  { email: "uy7@olibket.demo", label: "Xonadon (7-uy)", Icon: Home },
-  { email: "dispetcher@olibket.demo", label: "Dispetcher", Icon: LayoutDashboard },
-  { email: "haydovchi@olibket.demo", label: "Haydovchi", Icon: Truck },
-];
 
 function Index() {
   const { next } = Route.useSearch();
@@ -120,16 +113,8 @@ function Index() {
                 </Button>
               </form>
               <div className="mt-7 border-t pt-5">
-                <p className="text-sm font-semibold">Demo kirish (sintetik ma’lumotlar)</p>
-                <p className="mt-1 text-xs text-muted-foreground">Bir vaqtda bir nechta rolni ochish uchun alohida brauzer profillaridan foydalaning. Bir maxfiy seansdagi oynalar hisobni ulashishi mumkin.</p>
-                <div className="mt-3 grid gap-2">
-                  {demo.map(({ email: e, label, Icon }) => (
-                    <Button key={e} variant="outline" className="justify-start" disabled={busy} onClick={() => signIn(e, DEMO_PASSWORD)}>
-                      <Icon /> {label} <span className="ml-auto text-xs text-muted-foreground">{e}</span>
-                    </Button>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">Barcha demo hisoblar paroli: <code className="rounded bg-muted px-1">{DEMO_PASSWORD}</code>. Boshqa xonadonlar: uy1…uy10@olibket.demo</p>
+                <p className="text-sm font-semibold">Shaxsiy hisob bilan kiring</p>
+                <p className="mt-1 text-xs text-muted-foreground">Ommaviy demo hisoblariga kirish o‘chirilgan. Hisob va ruxsat olish uchun xizmat tashkilotchisiga murojaat qiling.</p>
                 <Link to="/yoriqnoma" className="mt-3 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
                   <RouteIcon className="size-4" /> Namoyish yo‘riqnomasi
                 </Link>
