@@ -67,6 +67,18 @@ export function FleetOperations({
         (v) => v.id !== b.vehicle_id && (usableCapacity(v) ?? -1) >= b.remaining_kg,
       )
     : [];
+  const release = useMutation({
+    mutationFn: async (id: string) => {
+      const { data: n, error } = await supabase.rpc("release_breakdown_households", { p_incident: id, p_note: "Mos zaxira transport yo‘q" });
+      if (error) throw error;
+      return n;
+    },
+    onSuccess: (n) => {
+      toast.success(`${n} ta xonadon qayta rejalashtirishga chiqarildi. “AQILLI REJALASHTIRISH” ularni mos reyslarga taqsimlaydi.`);
+      refresh();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const configure = useMutation({
     mutationFn: async () => {
       if (!editing) return;
@@ -211,12 +223,17 @@ export function FleetOperations({
                     )}
                   </div>
                   {x.status === "pending" ? (
-                    <Button size="sm" onClick={() => setIncident(x.id)}>
-                      Zaxira transport tanlash
-                    </Button>
+                    <div className="flex flex-col items-stretch gap-2">
+                      <Button size="sm" onClick={() => setIncident(x.id)}>
+                        Zaxira transport tanlash
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={release.isPending} onClick={() => release.mutate(x.id)}>
+                        Zaxira yo‘q — qayta rejalashtirish
+                      </Button>
+                    </div>
                   ) : (
                     <span className="text-sm text-primary">
-                      {x.status === "repaired" ? "Ta’mirlangan" : "Qayta biriktirilgan"}
+                      {x.status === "repaired" ? "Ta’mirlangan" : x.status === "released" ? "Shoshilinch qayta rejalashtirishga chiqarilgan" : "Qayta biriktirilgan"}
                     </span>
                   )}
                 </div>

@@ -148,6 +148,34 @@
       "when": 1797323121699,
       "tag": "0020_daily_plan_household_segments",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797323494549,
+      "tag": "0021_breakdown_release_and_hypothesis_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797323710971,
+      "tag": "0022_exclude_served_households_from_replanning",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797324330620,
+      "tag": "0023_fix_contract_review_note_reference",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797324590209,
+      "tag": "0024_demo_ai_allowance",
+      "breakpoints": true
     }
   ]
 }

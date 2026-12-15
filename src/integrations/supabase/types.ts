@@ -1134,6 +1134,7 @@ export type Database = {
       }
       organizations: {
         Row: {
+          ai_calls: number
           created_at: string
           depot_latitude: number | null
           depot_longitude: number | null
@@ -1147,6 +1148,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_calls?: number
           created_at?: string
           depot_latitude?: number | null
           depot_longitude?: number | null
@@ -1159,6 +1161,7 @@ export type Database = {
           name: string
         }
         Update: {
+          ai_calls?: number
           created_at?: string
           depot_latitude?: number | null
           depot_longitude?: number | null
@@ -2009,6 +2012,7 @@ export type Database = {
         Returns: undefined
       }
       configure_ai_vehicle_data: { Args: { p_data: Json }; Returns: undefined }
+      consume_ai_call: { Args: Record<PropertyKey, never>; Returns: boolean }
       correct_collection: {
         Args: {
           p_event: string
@@ -2102,6 +2106,10 @@ export type Database = {
           p_weight: number
         }
         Returns: string
+      }
+      release_breakdown_households: {
+        Args: { p_incident: string; p_note: string }
+        Returns: number
       }
       report_breakdown: {
         Args: { p_note: string; p_route: string }

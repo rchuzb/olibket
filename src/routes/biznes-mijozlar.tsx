@@ -67,7 +67,7 @@ function Clients() {
                   {a.staff_note && <p className="mt-1 text-sm">Oxirgi izoh: {a.staff_note}</p>}
                   {a.tariff_uzs_per_tonne !== null && <p className="mt-1 text-sm">Tarif: {a.tariff_uzs_per_tonne.toLocaleString("uz-UZ")} so‘m/tonna · {a.start_date} · {a.duration_months} oy</p>}
                   {a.signing_record && <p className="mt-1 text-sm">Imzolash qaydi: {a.signing_record}</p>}
-                  <Review id={a.id} status={a.status} onDone={() => qc.invalidateQueries({ queryKey: ["business-clients"] })} />
+                  <Review key={a.status} id={a.id} status={a.status} onDone={() => qc.invalidateQueries({ queryKey: ["business-clients"] })} />
                 </li>
               );
             })}

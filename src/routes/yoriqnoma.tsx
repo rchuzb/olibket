@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { LogoMark } from "@/components/olib/Logo";
 
 export const Route = createFileRoute("/yoriqnoma")({
@@ -18,20 +17,17 @@ export const Route = createFileRoute("/yoriqnoma")({
 });
 
 const steps = [
-  "Tashkilotchi bergan shaxsiy dispetcher hisobi bilan kiring. Kerak bo‘lsa “Demo holatini tiklash” tugmasini bosing.",
-  "Alohida brauzer profilida tashkilotchi biriktirgan xonadon hisobi bilan kiring.",
-  "Yana bir alohida brauzer profilida shaxsiy haydovchi hisobi bilan kiring.",
-  "Xonadon oynasida “Chiqindi bor” → miqdorni tanlang (7-signal).",
-  "Dispetcher oynasida talab 6/10 dan 7/10 ga real vaqtda o‘zgarishini kuzating.",
-  "“Yig‘ish tavsiya etiladi” belgisi va sababini ko‘rsating.",
-  "“Rejalashtirish”: mashina, haydovchi va vaqt oynasini tanlab tasdiqlang.",
-  "Xonadon va haydovchi bildirishnomalarini (qo‘ng‘iroqcha) ko‘rsating.",
-  "Haydovchi: “Yo‘nalishni boshlash” → 7-uy uchun “Olib ketildi”.",
-  "Xonadon: “Ha, olib ketildi” ni bosing.",
-  "Yashil holat va vaqt belgili tarixni ko‘rsating.",
-  "Boshqa biriktirilgan xonadon bilan “Yo‘q, olinmadi” — e’tirozni dispetcherda ko‘rsating.",
-  "Haydovchi: “Mashina buzildi” → dispetcher “Qayta rejalashtirish” bilan zaxira mashinani belgilaydi.",
-  "Xonadon: “Hisob va to‘lovlar” — DEMO belgisi bilan avvalgi hisob va to‘lov tarixini ko‘rsating. Yangi sinov to‘lovlari o‘chirilgan.",
+  "Bosh sahifada “AI dispetcher” rolini tanlang. Email yoki parol so‘ralmaydi: siz uchun alohida sun’iy muhit ochiladi.",
+  "“AQILLI REJALASHTIRISH” tugmasini bosing. Muddati o‘tgan ko‘cha birinchi o‘ringa qo‘yiladi, 4 000 kg lik ko‘cha esa xonadon guruhlariga bo‘linadi.",
+  "“Rejani tasdiqlashga saqlash”, so‘ng “Rejani tasdiqlash”: reyslar faqat sizning tasdig‘ingizdan keyin jadvalga qo‘shiladi.",
+  "Yuqoridagi “Rolni almashtirish” orqali “Haydovchi” ga o‘ting: “Boshlash” → uylar bo‘yicha natijani qayd eting. Transport yuki yangilanadi.",
+  "Haydovchi oynasida “Muammo: mashina buzildi” ni bosing.",
+  "“AI dispetcher” → “Nosozliklar”: zaxira transportni tanlang yoki “Zaxira yo‘q — qayta rejalashtirish” bilan qolgan xonadonlarni yangi rejaga chiqaring.",
+  "“Aholi” roliga o‘ting: “Chiqindi bor” signalini yuboring, bildirishnomalarni ko‘ring, olib ketilganini tasdiqlang yoki e’tiroz bildiring.",
+  "“Biznes” roliga o‘ting: tashkilotni ro‘yxatdan o‘tkazing va shartnoma arizasini yuboring.",
+  "“AI dispetcher” → “Boshqa” → “Biznes mijozlar va shartnomalar”: arizani ko‘rib chiqing, tarif va muddatni kiritib shartnoma loyihasi holatiga o‘tkazing.",
+  "“AI dispetcher” → “Iqtisodiy tahlil”: bazaviy va taklif etilgan qatnovlarni kiritib taqqoslang. Natija DEMO deb belgilanadi.",
+  "“Administrator” roli: muhit hajmi, avtobaza va poligon nuqtalari, ulanmagan tashqi xizmatlar ro‘yxati.",
 ];
 
 function Guide() {
@@ -40,11 +36,8 @@ function Guide() {
       <Link to="/" className="flex items-center gap-2 text-primary"><LogoMark className="size-8" /><span className="font-display text-xl font-bold text-foreground">OlibKet</span></Link>
       <h1 className="mt-6 font-display text-3xl font-extrabold">Namoyish yo‘riqnomasi</h1>
       <p className="mt-2 rounded-lg bg-status-warn-soft p-3 text-sm text-status-warn">
-        Ommaviy demo hisoblariga kirish o‘chirilgan. Faqat tashkilotchi bergan shaxsiy hisoblar bilan ishlang; har bir rol uchun alohida brauzer profilidan foydalaning. Ma’lumotlar sintetik.
+        Namoyish uchun hisob kerak emas. Har bir tashrif 12 soatlik alohida sun’iy muhit oladi; barcha yozuvlar DEMO va boshqa tashrif buyuruvchilarga ko‘rinmaydi. Maxsus chiqindi buyurtmalari, shartnoma PDF hujjati, jonli GPS va tashqi xabarnomalar hali ulanmagan.
       </p>
-      <div className="mt-4"><GuidedDemo /></div>
-      <p className="mt-4 text-sm">A: 6/10 → 7/10. B: 3/10 va va’da o‘tgan — birinchi navbatda mavjud reysni qayta rejalashtiring. C: 6/10, A ga yaqin qo‘shimcha. Koordinatalar xayoliy namuna; haqiqiy xonadonlarni bildirmaydi.</p>
-      <p className="mt-2 text-sm text-status-warn">Bir maxfiy seansdagi bir nechta oyna bir hisobni ulashishi mumkin. “Izohli demo” amallari simulyatsiya, haqiqiy rollar orasidagi bajarilish isboti emas.</p>
       <ol className="mt-6 space-y-3">
         {steps.map((s, i) => (
           <li key={i} className="flex gap-3 rounded-lg border bg-card p-3">

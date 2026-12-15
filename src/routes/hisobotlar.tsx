@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select,SelectTrigger,SelectValue,SelectContent,SelectItem } from "@/components/ui/select";
 import { useOperationalDataset,OperationalTable } from "@/components/olib/ExecutionPanel";
+import { EfficiencyPanel } from "@/components/olib/EfficiencyPanel";
 import { ticketStatuses } from "@/components/olib/ServiceTickets";
 import { localDay,filterRows,filterTickets,filterRequests,reportMetrics,rowsCsv,ticketsCsv,requestsCsv,downloadCsv,type ReportFilters } from "@/lib/operations";
 import { errorMessage,fmtWindow,fmtDateTime,outcomeLabel,responseLabel } from "@/lib/format";
@@ -54,6 +55,6 @@ function Reports() {
     {badDates&&<p role="alert" className="text-destructive">Tugash sanasi boshlanishdan oldin bo‘lmasin.</p>}{q.isLoading&&<Loader2 className="animate-spin"/>}{q.isError&&<p role="alert" className="text-destructive">{errorMessage(q.error)} <Button onClick={()=>q.refetch()}>Qayta urinish</Button></p>}
     {!badDates&&q.data&&<><div className="grid gap-3 md:grid-cols-3">{rows.map(r=><div key={r.k} className="rounded-lg border bg-card p-4"><p className="font-display text-3xl font-extrabold">{metrics[r.k as keyof typeof metrics]??0}</p><p className="font-semibold">{r.label}</p><p className="mt-1 text-xs text-muted-foreground">{r.k==='disputed'?'Xonadon e’tiroz bildirgan yig‘ish yozuvlari.':r.def}</p></div>)}</div><Section title={`Filtrlangan natijalar — ${filtered.length} reys-xonadon yozuvi`}><OperationalTable rows={filtered} tickets={tickets}/></Section><Section title={`Filtrlangan murojaatlar — ${tickets.length}`}><ul className="divide-y">{tickets.map(t=><li key={t.id} className="py-2 text-sm">OK-{String(t.ticket_number).padStart(6,'0')} · {ticketStatuses[t.status]} · {fmtDateTime(t.created_at)}{t.is_demo?' · DEMO':''}</li>)}</ul></Section></>}
     {!badDates&&q.data&&<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>downloadCsv('olibket-murojaatlar.csv',ticketsCsv(tickets))}><Download/> Murojaatlar CSV</Button><Button variant="outline" onClick={()=>downloadCsv('olibket-sorovlar.csv',requestsCsv(requests))}><Download/> So‘rovlar CSV ({requests.length})</Button></div>}
-    <Section title="Yoqilg‘i, masofa va pul tejash"><p className="text-sm text-muted-foreground">Hisoblash uchun ma’lumot yetarli emas</p></Section>
+    <Section title="Qatnov, masofa va yoqilg‘i taqqoslashi"><p className="mb-4 text-sm text-muted-foreground">Qatnov, masofa va yoqilg‘i taqqoslashlari siz kiritgan qiymatlardan hisoblanadi. Qiymat kiritilmagan ko‘rsatkichlar bo‘sh qoladi; taxmin, o‘lchov va DEMO alohida belgilanadi.</p><EfficiencyPanel/></Section>
   </div>;
 }

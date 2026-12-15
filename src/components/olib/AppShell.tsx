@@ -142,6 +142,8 @@ const DISP_TABS = [["bugun", "Bugun"], ["sorovlar", "So‘rovlar"], ["reyslar", 
 /** Single dispatcher navigation: four primary destinations plus "Boshqa" (map, reports, settings, demo). */
 function DispatcherNav({ className, compact = false }: { className?: string; compact?: boolean }) {
   const loc = useLocation();
+  const { me } = useMe();
+  const demoOrg = !!me?.org?.is_demo;
   const raw = (loc.search as Record<string, unknown>)["tab"];
   const tab = loc.pathname === "/dispetcher" ? (typeof raw === "string" ? raw : "bugun") : null;
   const otherActive = tab === "xarita" || tab === "namoyish" || ["/hisobotlar", "/sozlamalar", "/yoriqnoma", "/boshqaruv", "/biznes-mijozlar"].includes(loc.pathname);
@@ -160,7 +162,7 @@ function DispatcherNav({ className, compact = false }: { className?: string; com
           <DropdownMenuItem asChild><Link to="/sozlamalar">Sozlamalar</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/biznes-mijozlar">Biznes mijozlar va shartnomalar</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/boshqaruv">Boshqaruv (administrator)</Link></DropdownMenuItem>
-          <DropdownMenuItem asChild><Link to="/dispetcher" search={{ tab: "namoyish" }}>Namoyish</Link></DropdownMenuItem>
+          {!demoOrg && <DropdownMenuItem asChild><Link to="/dispetcher" search={{ tab: "namoyish" }}>Namoyish</Link></DropdownMenuItem>}
           <DropdownMenuItem asChild><Link to="/yoriqnoma">Namoyish yo‘riqnomasi</Link></DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

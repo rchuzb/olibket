@@ -2,11 +2,19 @@
 
 Waste collection coordination MVP (households, dispatchers, drivers). UI in Uzbek Latin.
 
-## Private access and synthetic demonstrations
-Public demo sign-in is retired. The previously exposed accounts have rotated credentials and revoked refresh sessions; application authorization also denies their old access tokens. Use individually provisioned private accounts with explicitly assigned roles and household membership. Existing synthetic operational records are retained.
+## Demo access and staff sign-in
 
-`POST /api/public/demo-setup` is disabled and returns 410; it cannot create users or assign roles.
-Guided demo: `/yoriqnoma`.
+- The landing page offers five demo roles (Aholi, Haydovchi, AI dispetcher, Biznes, Administrator). Choosing one creates a throwaway account inside its own 12-hour synthetic organisation — no email or password. All rows are marked DEMO and are invisible to other visitors; expired environments are deleted.
+- Real accounts sign in under “Xodimlar uchun kirish” (`/kirish`). The old shared demo accounts stay retired; `/api/public/demo-setup` still returns 410.
+- Every table is scoped by `organization_id`; backend functions run under a role that row-level security applies to, so one organisation cannot read or change another's records.
+- Demo billing remains read-only. Telegram, SMS, payments, E-IMZO, live GPS and road routing are not connected.
+
+## Added on 15 Dec 2026
+
+- “AQILLI REJALASHTIRISH”: a proposed plan for all eligible streets with household-level splitting of streets heavier than one usable vehicle load; saved as drafts and scheduled only after a dispatcher approves. Distances are straight-line estimates.
+- Breakdown without a fitting replacement: unserved households are released for replanning; recorded collections stay.
+- OlibKet Biznes: business registration, contract applications, staff review to draft / awaiting signature / active (signing is recorded, not performed).
+- Not yet built: special waste orders, contract PDFs, tariff tables, mahalla hierarchy, maintenance history, repeated-trip analysis, automation modes, offline queue, staff invitations.
 
 ## Feature status
 **Working:** sign-in with roles, row-level security, waste requests (duplicate-protected, withdrawable), realtime street demand (70% threshold, distinct households), rule-based recommendations, route scheduling with validation/idempotency, in-app notifications, driver outcomes, vehicle breakdown + rescheduling, route completion with carry-forward, household confirm/dispute, 72h no-response expiry (applied on dashboard load), dispute management, audit log, operational reports, map (OpenStreetMap) with list fallback.

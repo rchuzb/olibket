@@ -11,6 +11,9 @@ export const askCopilot = createServerFn({ method: "POST" })
     const dataset = datasetSchema.parse(raw);
     // The LLM classifies intent only. It never computes quantities or executes operations.
     try {
+      // Demo environments have a small AI allowance; beyond it the labelled rule-based fallback answers.
+      const allowed = await context.supabase.rpc("consume_ai_call");
+      if (allowed.error || !allowed.data) throw new Error("AI allowance used");
       const { streamResponse } = await import("@lovable.dev/ai-gateway");
       const stream = await streamResponse({
         model: "openai/gpt-6-astra",

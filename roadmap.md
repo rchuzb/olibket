@@ -53,6 +53,16 @@ Open (needs decisions/integrations): organization (multi-tenant) isolation, staf
 - [x] P0 core: persistent efficiency calculations, interview evidence and pilot records
 - [x] P0 core: authorized conversational assistant with deterministic fallback
 - [x] P0 core: isolated four-street synthetic scenario; tests and connected verification
-- [ ] Remaining P0 breadth: household-level splitting of oversized streets, measured load calibration, complete repair/pilot editing and approval workflows; no claim of full P0 completion
-- [ ] P1: geographic hierarchy, special orders, business/contracts/PDFs, versioned tariffs (after P0 verification)
-- [ ] P2: external integrations and multi-company production onboarding
+
+## Final completion spec (15 Dec 2026)
+- [x] P0 One-click demo roles (5) in isolated 12-hour synthetic organisations; staff sign-in at /kirish
+- [x] P0 Organisation isolation for all tables and backend functions (foundation of multi-company)
+- [x] P0 AQILLI REJALASHTIRISH: whole-day plan, household-level street splitting, save/approve/reject plan
+- [x] P0 Breakdown: release unserved households for replanning when no replacement fits
+- [x] P0 Efficiency calculator connected to the reports page; demo cannot confirm the hypothesis
+- [x] P1 (part) Business registration, contract applications and staff review up to draft/signing record
+- [x] Browser walkthrough of the above in demo; 115 tests
+- [ ] P0 rest: later trips of a broken vehicle are not auto-reassigned; downtime report; Burilish report export review
+- [ ] P1: special waste orders (photos, quotes), contract PDF, regional tariffs table and calculators, mahalla hierarchy, fleet statuses and maintenance, repeated-trip module
+- [ ] P2: staff invitations and organisation onboarding UI, tool-calling assistant, automation modes, GPS, offline queue, OSRM, Telegram/SMS, E-IMZO, payments
+- [ ] Section 21 navigation redesign; notification categories
