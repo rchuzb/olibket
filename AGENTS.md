@@ -61,8 +61,6 @@ use the editor.
 - Remote MCP uses managed OAuth with client-claim verification and caller-scoped reads in src/lib/mcp; keep transport routes SDK-generated. Why: assistants cannot bypass account permissions or silently mutate operations.
 - Consent uses the staff sign-in page (/kirish) with a canonical local next path; browser tools stay on their owning screens with static-name telemetry. Why: authorization survives login and page-local tools cannot outlive visible permissions.
 - Sitemap URLs derive from required staticData.sitemap route decisions; exclude account and operational pages and omit invented lastmod dates. Why: only public content belongs in search discovery.
-- Every table carries organization_id (default current_org()) with a RESTRICTIVE org policy; SECURITY DEFINER functions are owned by olib_definer (RLS applies inside them) — end each migration that defines one with SELECT public._reown_definers(). Why: one tenant boundary for reads and RPCs.
-- Policy helpers and provisioning functions stay postgres-owned (list in _reown_definers). Why: they must bypass RLS without recursion.
-- Public demo = server function creating a throwaway user in a 12-hour synthetic organisation; demo role choice is display-only (src/lib/demo.ts). Why: no shared credentials, no real data.
-- Day planning lives in planDay (src/lib/copilot.ts, tested); save_daily_plan/_trip_check recompute weight, capacity, duplicates and overlaps. Why: client plans are proposals only.
-- Trips are household sets (route_households); completion and replanning read them, not whole streets. Why: split streets.
+- Every table has organization_id (default current_org()) and a RESTRICTIVE org policy; definer functions are owned by olib_definer so RLS applies inside them. End each migration defining one with SELECT public._reown_definers(); its exclusion list keeps policy helpers postgres-owned. Why: one tenant boundary.
+- Public demo: server fn creates a throwaway user in a 12-hour synthetic org; demo role is display-only. Why: no shared credentials.
+- planDay (src/lib/copilot.ts) proposes; save_daily_plan/_trip_check re-validate. Trips are household sets (route_households). Why: split streets safely.
