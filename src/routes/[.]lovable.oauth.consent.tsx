@@ -12,7 +12,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     if (!search.authorization_id) throw new Error("Ulanish so‘rovi topilmadi. Yordamchingizdan ulanishni qaytadan boshlang.");
     const { data, error } = await supabase.auth.getSession();
     if (error) throw new Error("Hisobni tekshirib bo‘lmadi. Qayta urinib ko‘ring.");
-    if (!data.session) throw redirect({ to: "/", search: { next: location.pathname + location.searchStr + location.hash } });
+    if (!data.session) throw redirect({ to: "/kirish", search: { next: location.pathname + location.searchStr + location.hash } });
   },
   loaderDeps: ({ search }) => ({ id: search.authorization_id }),
   loader: async ({ deps }) => {
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     { name: "robots", content: "noindex" },
   ] }),
   pendingComponent: () => <main className="p-8" role="status">Ulanish tekshirilmoqda…</main>,
-  errorComponent: ({ error }) => <main className="mx-auto my-16 max-w-lg space-y-4 rounded-xl border bg-card p-6"><h1 className="text-xl font-bold">Ulanishni davom ettirib bo‘lmadi</h1><p role="alert">{error instanceof Error ? error.message : "Qayta urinib ko‘ring."}</p><Button asChild variant="outline"><Link to="/">Kirishga qaytish</Link></Button></main>,
+  errorComponent: ({ error }) => <main className="mx-auto my-16 max-w-lg space-y-4 rounded-xl border bg-card p-6"><h1 className="text-xl font-bold">Ulanishni davom ettirib bo‘lmadi</h1><p role="alert">{error instanceof Error ? error.message : "Qayta urinib ko‘ring."}</p><Button asChild variant="outline"><Link to="/kirish">Kirishga qaytish</Link></Button></main>,
   component: Consent,
 });
 

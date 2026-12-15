@@ -120,6 +120,27 @@
       "when": 1797320372968,
       "tag": "0016_deny_retired_demo_read_helpers",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797322382085,
+      "tag": "0017_organization_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797322488392,
+      "tag": "0018_demo_session_provisioning",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797322744479,
+      "tag": "0019_business_accounts_and_contract_applications",
+      "breakpoints": true
     }
   ]
 }

@@ -1,127 +1,119 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { Loader2, Route as RouteIcon } from "lucide-react";
+import { Bot, Briefcase, Home, Loader2, LogIn, Route as RouteIcon, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { LogoMark } from "@/components/olib/Logo";
 import { homeFor, useMe } from "@/lib/auth";
-import { errorMessage } from "@/lib/format";
-import { oauthReturnPath } from "@/lib/oauth-return-path";
+import { DEMO_ROLES, setDemoRole, type DemoRole } from "@/lib/demo";
+import { startDemoSession } from "@/lib/demo.functions";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
-  validateSearch: (s: Record<string, unknown>): { next?: string } =>
-    typeof s["next"] === "string" ? { next: oauthReturnPath(s["next"]) } : {},
   head: () => ({
     meta: [
-      { title: "OlibKet — Kirish" },
-      { name: "description", content: "OlibKet: chiqindi olib ketishni xonadon, dispetcher va haydovchi o‘rtasida aniq muvofiqlashtirish." },
+      { title: "OlibKet — Toza ko‘cha. Aniq xizmat." },
+      { name: "description", content: "OlibKet: chiqindi tashish reyslari, transport sig‘imi va xizmat sifatini boshqarish. Namoyishni rol tanlab, ro‘yxatdan o‘tmasdan ko‘ring." },
       { property: "og:title", content: "OlibKet — Toza ko‘cha. Aniq xizmat." },
-      { property: "og:description", content: "Chiqindi olib ketishni muvofiqlashtirish xizmati." },
+      { property: "og:description", content: "Rolni tanlang va namoyish muhitiga darhol kiring." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: Index,
+  component: Landing,
 });
 
-function Index() {
-  const { next } = Route.useSearch();
+const icons: Record<DemoRole, LucideIcon> = { household: Home, driver: Truck, dispatcher: Bot, business: Briefcase, admin: ShieldCheck };
+
+function Landing() {
   const { session, me, loading } = useMe();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+  const start = useServerFn(startDemoSession);
+  const [busy, setBusy] = useState<DemoRole | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const demoActive = !!session && !!me?.org?.is_demo;
 
+  // Staff with a real organisation go straight to their workspace; demo visitors stay to pick or switch a role.
   useEffect(() => {
-    if (session && me) {
-      if (next && next !== "/") {
-        navigate({ href: next, replace: true });
-        return;
-      }
-      const to = homeFor(me.roles);
-      if (to !== "/") navigate({ to });
-    }
-  }, [session, me, navigate, next]);
+    if (busy || !session || !me?.org || me.org.is_demo) return;
+    const to = homeFor(me.roles);
+    if (to !== "/") navigate({ to, replace: true });
+  }, [busy, session, me, navigate]);
 
-  const signIn = async (e: string, p: string) => {
-    setBusy(true); setErr(null);
-    const { error } = await supabase.auth.signInWithPassword({ email: e, password: p });
-    setBusy(false);
-    if (error) setErr(error.message === "Invalid login credentials" ? "Email yoki parol noto‘g‘ri" : errorMessage(error));
+  const enter = async (role: DemoRole, to: (typeof DEMO_ROLES)[number]["to"]) => {
+    setBusy(role);
+    setErr(null);
+    try {
+      if (!demoActive) {
+        if (session) await supabase.auth.signOut();
+        const tokens = await start();
+        const { error } = await supabase.auth.setSession(tokens);
+        if (error) throw error;
+      }
+      setDemoRole(role);
+      await navigate({ to });
+    } catch {
+      setErr("Demo muhitini ochib bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.");
+      setBusy(null);
+    }
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-20">
-        <div className="flex flex-col justify-center">
+      <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-primary">
-            <LogoMark className="size-11" />
-            <span className="font-display text-3xl font-extrabold text-foreground">OlibKet</span>
+            <LogoMark className="size-10" />
+            <span className="font-display text-2xl font-extrabold text-foreground">OlibKet</span>
           </div>
-          <h1 className="mt-8 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Toza ko‘cha.<br /><span className="text-primary">Aniq xizmat.</span>
+          <Link to="/kirish" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <LogIn className="size-4" /> Xodimlar uchun kirish
+          </Link>
+        </header>
+
+        <div className="mt-10 max-w-3xl">
+          <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            Toza ko‘cha. <span className="text-primary">Aniq xizmat.</span>
           </h1>
-          <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-            Xonadon chiqindi borligini bildiradi, dispetcher ko‘cha talabini ko‘rib yo‘nalish belgilaydi, haydovchi olib ketganini qayd etadi — xonadon esa tasdiqlaydi yoki e’tiroz bildiradi.
-          </p>
-          <ol className="mt-8 grid gap-3 sm:grid-cols-3">
-            {[
-              ["1", "Signal", "“Chiqindi bor” tugmasi"],
-              ["2", "Jadval", "Ko‘cha talabi bo‘yicha yo‘nalish"],
-              ["3", "Tasdiq", "Xonadon xizmatni tasdiqlaydi"],
-            ].map(([n, t, d]) => (
-              <li key={n} className="rounded-xl border bg-card p-4">
-                <span className="grid size-7 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
-                <p className="mt-3 font-semibold">{t}</p>
-                <p className="text-sm text-muted-foreground">{d}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-6 text-xs text-muted-foreground">
-            Bu xakaton uchun namuna (MVP). Rasmiy hisob-kitob tizimini almashtirmaydi.
+          <p className="mt-4 text-lg text-muted-foreground">
+            Chiqindi tashish reyslari, transport sig‘imi va xizmat sifatini bitta tizimda boshqarish. Rolni tanlang — namoyish muhiti darhol ochiladi, ro‘yxatdan o‘tish shart emas.
           </p>
         </div>
 
-        <div className="self-center rounded-2xl border bg-card p-6 shadow-[var(--shadow-card)] sm:p-8">
-          {loading ? (
-            <div className="grid h-60 place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
-          ) : session && me && homeFor(me.roles) === "/" ? (
-            <div className="text-center">
-              <p className="font-semibold">Hisobingizga rol berilmagan</p>
-              <p className="mt-2 text-sm text-muted-foreground">Dispetcher sizni xonadonga biriktirishi kerak.</p>
-              <Button className="mt-4" variant="outline" onClick={() => supabase.auth.signOut()}>Chiqish</Button>
-            </div>
-          ) : (
-            <>
-              <h2 className="font-display text-2xl font-bold">Kirish</h2>
-              <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); signIn(email, password); }}>
-                <div className="space-y-1.5">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="password">Parol</Label>
-                  <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-                </div>
-                {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-                <Button type="submit" className="w-full" size="lg" disabled={busy}>
-                  {busy && <Loader2 className="animate-spin" />} Kirish
-                </Button>
-              </form>
-              <div className="mt-7 border-t pt-5">
-                <p className="text-sm font-semibold">Shaxsiy hisob bilan kiring</p>
-                <p className="mt-1 text-xs text-muted-foreground">Ommaviy demo hisoblariga kirish o‘chirilgan. Hisob va ruxsat olish uchun xizmat tashkilotchisiga murojaat qiling.</p>
-                <Link to="/yoriqnoma" className="mt-3 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
-                  <RouteIcon className="size-4" /> Namoyish yo‘riqnomasi
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
+        <section aria-label="Demo rolini tanlang" className="mt-8">
+          <h2 className="font-display text-lg font-bold">{demoActive ? "Rolni almashtiring" : "Rolni tanlang"}</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {DEMO_ROLES.map(({ role, title, description, to }) => {
+              const Icon = icons[role];
+              return (
+                <button
+                  key={role}
+                  type="button"
+                  disabled={loading || busy !== null}
+                  onClick={() => enter(role, to)}
+                  className="group flex min-h-36 flex-col items-start rounded-2xl border bg-card p-6 text-left shadow-[var(--shadow-card)] transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-70"
+                >
+                  <span className="grid size-12 place-items-center rounded-xl bg-accent text-primary">
+                    {busy === role ? <Loader2 className="size-6 animate-spin" aria-label="Ochilmoqda" /> : <Icon className="size-6" />}
+                  </span>
+                  <span className="mt-4 font-display text-xl font-bold">{title}</span>
+                  <span className="mt-1 text-sm text-muted-foreground">{description}</span>
+                </button>
+              );
+            })}
+          </div>
+          {err && <p role="alert" className="mt-4 text-sm text-destructive">{err}</p>}
+          <p className="mt-5 max-w-3xl rounded-lg bg-status-warn-soft p-3 text-sm text-status-warn">
+            DEMO: har bir tashrif uchun alohida, 12 soatlik sun’iy muhit yaratiladi. Undagi barcha ko‘chalar, xonadonlar va transportlar namunaviy. Haqiqiy mijoz ma’lumotlari, to‘lovlar va tashqi xabarnomalar bu muhitda mavjud emas.
+          </p>
+        </section>
+
+        <footer className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          <Link to="/yoriqnoma" className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
+            <RouteIcon className="size-4" /> Namoyish yo‘riqnomasi
+          </Link>
+          <span>Xakaton uchun namuna (MVP). Rasmiy hisob-kitob tizimini almashtirmaydi.</span>
+        </footer>
       </div>
     </div>
   );

@@ -5,17 +5,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useMe, type Role } from "@/lib/auth";
+import { DEMO_ROLES, demoRoleTitle, setDemoRole, useDemoRole } from "@/lib/demo";
 import { LogoMark } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: "/ai-dispetcher" | "/sozlamalar" | "/uy" | "/bildirishnomalar" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
+type NavItem = { to: "/biznes" | "/ai-dispetcher" | "/sozlamalar" | "/uy" | "/bildirishnomalar" | "/hisob" | "/dispetcher" | "/hisobotlar" | "/yoriqnoma" | "/haydovchi"; label: string };
 const nav: Record<Role, NavItem[]> = {
   household: [{ to: "/uy", label: "Bosh sahifa" }, { to: "/bildirishnomalar", label: "Bildirishnomalar" }, { to: "/hisob", label: "Hisob" }],
   driver: [{ to: "/haydovchi", label: "Bugungi yo‘nalish" }],
   dispatcher: [{ to: "/dispetcher", label: "Boshqaruv" }, { to: "/yoriqnoma", label: "Namoyish yo‘riqnomasi" }],
+  business: [{ to: "/biznes", label: "Biznes kabineti" }],
 };
-const homeOf: Record<Role, "/uy" | "/haydovchi" | "/dispetcher"> = { household: "/uy", driver: "/haydovchi", dispatcher: "/dispetcher" };
+const homeOf: Record<Role, "/uy" | "/haydovchi" | "/dispetcher" | "/biznes"> = { household: "/uy", driver: "/haydovchi", dispatcher: "/dispetcher", business: "/biznes" };
 
 export function useOnline() {
   const [online, setOnline] = useState(true);
@@ -33,6 +35,9 @@ export function AppShell({ role, children, wide = false }: { role: Role; childre
   const { session, me, loading, error } = useMe();
   const navigate = useNavigate();
   const online = useOnline();
+  const demoRole = useDemoRole();
+  const isDemo = !!me?.org?.is_demo;
+  const leave = async () => { setDemoRole(null); await supabase.auth.signOut(); navigate({ to: "/" }); };
 
   useEffect(() => {
     if (!loading && !session) navigate({ to: "/" });
@@ -42,10 +47,36 @@ export function AppShell({ role, children, wide = false }: { role: Role; childre
     return <div className="grid min-h-screen place-items-center text-muted-foreground"><Loader2 className="size-6 animate-spin" aria-label="Yuklanmoqda" /></div>;
   }
   if (error) return <div className="grid min-h-screen place-items-center p-6 text-center text-destructive">Ma’lumotlarni yuklab bo‘lmadi. Sahifani yangilang.</div>;
+  if (me && !me.org) {
+    return (
+      <div className="grid min-h-screen place-items-center p-6">
+        <div className="max-w-md rounded-xl border bg-card p-6 text-center shadow-[var(--shadow-card)]">
+          <ShieldAlert className="mx-auto size-8 text-status-warn" />
+          <h1 className="mt-3 font-display text-xl font-bold">Sessiya yakunlangan</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Demo muhitining 12 soatlik muddati tugagan yoki hisobingiz tashkilotga biriktirilmagan.</p>
+          <Button className="mt-4" onClick={leave}>Bosh sahifaga qaytish</Button>
+        </div>
+      </div>
+    );
+  }
   const hasRole = me?.roles.includes(role);
 
   return (
     <div className="min-h-screen bg-background">
+      {isDemo && (
+        <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-status-warn-soft px-4 py-1.5 text-sm text-status-warn">
+          <span><strong>DEMO</strong> — sun’iy ma’lumotlar. Rol: {demoRoleTitle(demoRole)}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="inline-flex items-center gap-0.5 rounded-md border border-current px-2 py-0.5 font-medium">Rolni almashtirish <ChevronDown className="size-3.5" /></DropdownMenuTrigger>
+            <DropdownMenuContent align="center" className="z-[600]">
+              {DEMO_ROLES.map((r) => (
+                <DropdownMenuItem key={r.role} asChild><Link to={r.to} onClick={() => setDemoRole(r.role)}>{r.title}</Link></DropdownMenuItem>
+              ))}
+              <DropdownMenuItem asChild><Link to="/">Rol tanlash sahifasi</Link></DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
       <header className="sticky top-0 z-[500] border-b bg-card/95 backdrop-blur">
         <div className={cn("mx-auto flex h-14 items-center gap-3 px-4", wide ? "max-w-7xl" : "max-w-3xl")}>
           <Link to={homeOf[role]} className="flex items-center gap-2 text-primary">
@@ -62,7 +93,7 @@ export function AppShell({ role, children, wide = false }: { role: Role; childre
           </nav>
           <div className="ml-auto flex items-center gap-1">
             {hasRole && <NotificationBell uid={session.user.id} home={homeOf[role]} />}
-            <Button variant="ghost" size="sm" aria-label="Chiqish" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}>
+            <Button variant="ghost" size="sm" aria-label="Chiqish" onClick={leave}>
               <LogOut /> <span className="hidden sm:inline">Chiqish</span>
             </Button>
           </div>
@@ -113,7 +144,7 @@ function DispatcherNav({ className, compact = false }: { className?: string; com
   const loc = useLocation();
   const raw = (loc.search as Record<string, unknown>)["tab"];
   const tab = loc.pathname === "/dispetcher" ? (typeof raw === "string" ? raw : "bugun") : null;
-  const otherActive = tab === "xarita" || tab === "namoyish" || ["/hisobotlar", "/sozlamalar", "/yoriqnoma"].includes(loc.pathname);
+  const otherActive = tab === "xarita" || tab === "namoyish" || ["/hisobotlar", "/sozlamalar", "/yoriqnoma", "/boshqaruv", "/biznes-mijozlar"].includes(loc.pathname);
   const item = (active: boolean) => cn("rounded-md text-muted-foreground hover:bg-muted", compact ? "px-1 py-1.5 text-center text-xs" : "px-3 py-1.5 text-sm", active && "bg-accent text-accent-foreground font-medium");
   return (
     <nav aria-label="Dispetcher bo‘limlari" className={cn("gap-1", className)}>
@@ -127,6 +158,8 @@ function DispatcherNav({ className, compact = false }: { className?: string; com
           <DropdownMenuItem asChild><Link to="/dispetcher" search={{ tab: "xarita" }}>Xarita</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/hisobotlar">Hisobotlar</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/sozlamalar">Sozlamalar</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/biznes-mijozlar">Biznes mijozlar va shartnomalar</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/boshqaruv">Boshqaruv (administrator)</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/dispetcher" search={{ tab: "namoyish" }}>Namoyish</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/yoriqnoma">Namoyish yo‘riqnomasi</Link></DropdownMenuItem>
         </DropdownMenuContent>

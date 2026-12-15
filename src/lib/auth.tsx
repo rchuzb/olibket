@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Role = "household" | "driver" | "dispatcher";
+export type Role = "household" | "driver" | "dispatcher" | "business";
 type AuthCtx = { session: Session | null; ready: boolean };
 const Ctx = createContext<AuthCtx>({ session: null, ready: false });
 
@@ -38,14 +38,17 @@ export function useMe() {
     enabled: !!uid,
     queryFn: async () => {
       if(!uid) throw new Error("Hisobga kiring");
-      const [roles, profile, members] = await Promise.all([
+      const [roles, profile, members, org] = await Promise.all([
         supabase.from("user_roles").select("role").eq("user_id", uid),
         supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle(),
         supabase.from("household_members").select("household_id").eq("user_id", uid),
+        supabase.from("organizations").select("id,name,is_demo,expires_at").maybeSingle(),
       ]);
       if (roles.error) throw roles.error;
       return {
-        roles: (roles.data ?? []).map((r) => r.role as Role),
+        roles: (roles.data ?? []).map((r) => r.role).filter((r): r is Role => r === "household" || r === "driver" || r === "dispatcher" || r === "business"),
+        /** null: no organisation, or a demo environment whose 12 hours have passed. */
+        org: org.data ?? null,
         fullName: profile.data?.full_name ?? "",
         householdIds: (members.data ?? []).map((m) => m.household_id),
       };
@@ -54,9 +57,10 @@ export function useMe() {
   return { ready, session, uid, me: q.data, loading: !ready || (!!uid && q.isLoading), error: q.error };
 }
 
-export function homeFor(roles: Role[]): "/ai-dispetcher" | "/haydovchi" | "/uy" | "/" {
+export function homeFor(roles: Role[]): "/ai-dispetcher" | "/haydovchi" | "/uy" | "/biznes" | "/" {
   if (roles.includes("dispatcher")) return "/ai-dispetcher";
   if (roles.includes("driver")) return "/haydovchi";
   if (roles.includes("household")) return "/uy";
+  if (roles.includes("business")) return "/biznes";
   return "/";
 }

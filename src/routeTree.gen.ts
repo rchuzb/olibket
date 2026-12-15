@@ -12,10 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiDispetcherRouteImport } from './routes/ai-dispetcher'
 import { Route as BildirishnomalarRouteImport } from './routes/bildirishnomalar'
+import { Route as BiznesRouteImport } from './routes/biznes'
+import { Route as BoshqaruvRouteImport } from './routes/boshqaruv'
 import { Route as DispetcherRouteImport } from './routes/dispetcher'
 import { Route as HaydovchiRouteImport } from './routes/haydovchi'
 import { Route as HisobRouteImport } from './routes/hisob'
 import { Route as HisobotlarRouteImport } from './routes/hisobotlar'
+import { Route as KirishRouteImport } from './routes/kirish'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SozlamalarRouteImport } from './routes/sozlamalar'
@@ -40,6 +43,16 @@ const BildirishnomalarRoute = BildirishnomalarRouteImport.update({
   path: '/bildirishnomalar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BiznesRoute = BiznesRouteImport.update({
+  id: '/biznes',
+  path: '/biznes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BoshqaruvRoute = BoshqaruvRouteImport.update({
+  id: '/boshqaruv',
+  path: '/boshqaruv',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DispetcherRoute = DispetcherRouteImport.update({
   id: '/dispetcher',
   path: '/dispetcher',
@@ -58,6 +71,11 @@ const HisobRoute = HisobRouteImport.update({
 const HisobotlarRoute = HisobotlarRouteImport.update({
   id: '/hisobotlar',
   path: '/hisobotlar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KirishRoute = KirishRouteImport.update({
+  id: '/kirish',
+  path: '/kirish',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -106,10 +124,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai-dispetcher': typeof AiDispetcherRoute
   '/bildirishnomalar': typeof BildirishnomalarRoute
+  '/biznes': typeof BiznesRoute
+  '/boshqaruv': typeof BoshqaruvRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/kirish': typeof KirishRoute
   '/mcp': typeof McpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
@@ -123,10 +144,13 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ai-dispetcher': typeof AiDispetcherRoute
   '/bildirishnomalar': typeof BildirishnomalarRoute
+  '/biznes': typeof BiznesRoute
+  '/boshqaruv': typeof BoshqaruvRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/kirish': typeof KirishRoute
   '/mcp': typeof McpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
@@ -141,10 +165,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ai-dispetcher': typeof AiDispetcherRoute
   '/bildirishnomalar': typeof BildirishnomalarRoute
+  '/biznes': typeof BiznesRoute
+  '/boshqaruv': typeof BoshqaruvRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/kirish': typeof KirishRoute
   '/mcp': typeof McpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
@@ -160,10 +187,13 @@ export interface FileRouteTypes {
     | '/'
     | '/ai-dispetcher'
     | '/bildirishnomalar'
+    | '/biznes'
+    | '/boshqaruv'
     | '/dispetcher'
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/kirish'
     | '/mcp'
     | '/sitemap.xml'
     | '/sozlamalar'
@@ -177,10 +207,13 @@ export interface FileRouteTypes {
     | '/'
     | '/ai-dispetcher'
     | '/bildirishnomalar'
+    | '/biznes'
+    | '/boshqaruv'
     | '/dispetcher'
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/kirish'
     | '/mcp'
     | '/sitemap.xml'
     | '/sozlamalar'
@@ -194,10 +227,13 @@ export interface FileRouteTypes {
     | '/'
     | '/ai-dispetcher'
     | '/bildirishnomalar'
+    | '/biznes'
+    | '/boshqaruv'
     | '/dispetcher'
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/kirish'
     | '/mcp'
     | '/sitemap.xml'
     | '/sozlamalar'
@@ -212,10 +248,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AiDispetcherRoute: typeof AiDispetcherRoute
   BildirishnomalarRoute: typeof BildirishnomalarRoute
+  BiznesRoute: typeof BiznesRoute
+  BoshqaruvRoute: typeof BoshqaruvRoute
   DispetcherRoute: typeof DispetcherRoute
   HaydovchiRoute: typeof HaydovchiRoute
   HisobRoute: typeof HisobRoute
   HisobotlarRoute: typeof HisobotlarRoute
+  KirishRoute: typeof KirishRoute
   McpRoute: typeof McpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SozlamalarRoute: typeof SozlamalarRoute
@@ -249,6 +288,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BildirishnomalarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/biznes': {
+      id: '/biznes'
+      path: '/biznes'
+      fullPath: '/biznes'
+      preLoaderRoute: typeof BiznesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/boshqaruv': {
+      id: '/boshqaruv'
+      path: '/boshqaruv'
+      fullPath: '/boshqaruv'
+      preLoaderRoute: typeof BoshqaruvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dispetcher': {
       id: '/dispetcher'
       path: '/dispetcher'
@@ -275,6 +328,13 @@ declare module '@tanstack/react-router' {
       path: '/hisobotlar'
       fullPath: '/hisobotlar'
       preLoaderRoute: typeof HisobotlarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kirish': {
+      id: '/kirish'
+      path: '/kirish'
+      fullPath: '/kirish'
+      preLoaderRoute: typeof KirishRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -340,10 +400,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiDispetcherRoute: AiDispetcherRoute,
   BildirishnomalarRoute: BildirishnomalarRoute,
+  BiznesRoute: BiznesRoute,
+  BoshqaruvRoute: BoshqaruvRoute,
   DispetcherRoute: DispetcherRoute,
   HaydovchiRoute: HaydovchiRoute,
   HisobRoute: HisobRoute,
   HisobotlarRoute: HisobotlarRoute,
+  KirishRoute: KirishRoute,
   McpRoute: McpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SozlamalarRoute: SozlamalarRoute,
