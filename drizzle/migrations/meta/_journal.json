@@ -190,6 +190,13 @@
       "when": 1797326067358,
       "tag": "0026_special_waste_tariffs_mahallas_repeat_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797328440608,
+      "tag": "0027_special_order_driver_and_load_checks",
+      "breakpoints": true
     }
   ]
 }

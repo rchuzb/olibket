@@ -39,7 +39,7 @@ function Orders() {
     queryFn: async () => {
       const [list, vehicles, tariffs, businesses, dataset] = await Promise.all([
         loadOrders((b) => b),
-        supabase.from("vehicles").select("id,display_name,operational_status,supported_waste,payload_capacity_kg,safety_margin_percent").order("display_name"),
+        supabase.from("vehicles").select("id,display_name,operational_status,supported_waste,payload_capacity_kg,safety_margin_percent,current_load_kg").order("display_name"),
         supabase.from("tariffs").select("category,amount_uzs,effective_from,effective_to"),
         supabase.from("business_accounts").select("id,name"),
         supabase.rpc("ai_dispatch_dataset"),

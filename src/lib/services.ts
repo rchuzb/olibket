@@ -18,16 +18,17 @@ export const MAX_ORDER_PHOTOS = 4;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export type FitVehicle = { display_name: string; operational_status: string; supported_waste: string[]; payload_capacity_kg: number | null; safety_margin_percent: number };
-export const usableKg = (v: Pick<FitVehicle, "payload_capacity_kg" | "safety_margin_percent">) =>
-  v.payload_capacity_kg === null ? null : Math.round(v.payload_capacity_kg * (1 - v.safety_margin_percent / 100));
+export type FitVehicle = { display_name: string; operational_status: string; supported_waste: string[]; payload_capacity_kg: number | null; safety_margin_percent: number; current_load_kg: number };
+/** Free safe capacity: the safety margin and the load already on board are both taken off. */
+export const usableKg = (v: Pick<FitVehicle, "payload_capacity_kg" | "safety_margin_percent" | "current_load_kg">) =>
+  v.payload_capacity_kg === null ? null : Math.max(0, Math.round(v.payload_capacity_kg * (1 - v.safety_margin_percent / 100) - v.current_load_kg));
 /** Mirrors special_order_action('assign'): null when the vehicle may carry the order, otherwise the reason. */
 export function vehicleFit(order: { waste_type: string; est_weight_kg: number }, v: FitVehicle): string | null {
   if (v.operational_status === "broken") return "Nosoz";
   if (!v.supported_waste.includes(order.waste_type)) return "Bu turdagi chiqindiga mo‘ljallanmagan";
   const cap = usableKg(v);
   if (cap === null) return "Sig‘imi kiritilmagan";
-  if (order.est_weight_kg > cap) return `Xavfsiz sig‘imi ${cap} kg — buyurtma og‘irroq`;
+  if (order.est_weight_kg > cap) return `Bo‘sh xavfsiz sig‘imi ${cap} kg — buyurtma og‘irroq`;
   return null;
 }
 

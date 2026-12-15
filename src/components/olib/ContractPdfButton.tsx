@@ -6,7 +6,12 @@ import { Button } from "@/components/ui/button";
 import { contractDocument, type ContractInput } from "@/lib/contract";
 
 /** Two steps so the download itself starts straight from a tap (phones drop it after a long wait). */
+/** Remounts when the contract changes, so a prepared file can never outlive the data it was built from. */
 export function ContractPdfButton({ input }: { input: ContractInput }) {
+  return <PdfButton key={JSON.stringify(input)} input={input} />;
+}
+
+function PdfButton({ input }: { input: ContractInput }) {
   const doc = contractDocument(input);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);

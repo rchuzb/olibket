@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { householdMonthly, repeatReasons, repeatSummary, tariffOn, tonnageCost, vehicleFit } from "@/lib/services";
 
-const truck = { display_name: "Maxsus", operational_status: "available", supported_waste: ["construction", "bulky"], payload_capacity_kg: 5000, safety_margin_percent: 5 };
+const truck = { display_name: "Maxsus", operational_status: "available", supported_waste: ["construction", "bulky"], payload_capacity_kg: 5000, safety_margin_percent: 5, current_load_kg: 0 };
 
 describe("special waste vehicle compatibility", () => {
   it("accepts a working vehicle that supports the waste type and has room", () => {
@@ -12,6 +12,10 @@ describe("special waste vehicle compatibility", () => {
     expect(vehicleFit({ waste_type: "bulky", est_weight_kg: 100 }, { ...truck, supported_waste: ["household"] })).not.toBeNull();
     expect(vehicleFit({ waste_type: "bulky", est_weight_kg: 100 }, { ...truck, payload_capacity_kg: null })).not.toBeNull();
     expect(vehicleFit({ waste_type: "bulky", est_weight_kg: 4751 }, truck)).not.toBeNull();
+  });
+  it("counts the load already on board against the free capacity", () => {
+    expect(vehicleFit({ waste_type: "bulky", est_weight_kg: 750 }, { ...truck, current_load_kg: 4000 })).toBeNull();
+    expect(vehicleFit({ waste_type: "bulky", est_weight_kg: 751 }, { ...truck, current_load_kg: 4000 })).not.toBeNull();
   });
 });
 
