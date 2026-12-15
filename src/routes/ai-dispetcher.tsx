@@ -25,6 +25,7 @@ import { errorMessage } from "@/lib/format";
 import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 export const Route = createFileRoute("/ai-dispetcher")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>) => ({
     view: typeof s["view"] === "string" ? s["view"] : "planner",
   }),

@@ -35,6 +35,7 @@ import {
 } from "@/lib/format";
 
 export const Route = createFileRoute("/dispetcher")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
   beforeLoad: ({ search }) => {
     // Old deep links: reports and settings open their real screens directly.

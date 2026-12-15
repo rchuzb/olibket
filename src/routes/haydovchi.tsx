@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { amountLabel, errorMessage, fmtWindow, outcomeLabel, routeStatusLabel } from "@/lib/format";
 
 export const Route = createFileRoute("/haydovchi")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Bugungi yo‘nalish — OlibKet" },

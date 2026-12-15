@@ -3,6 +3,7 @@ import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { LogoMark } from "@/components/olib/Logo";
 
 export const Route = createFileRoute("/yoriqnoma")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Namoyish yo‘riqnomasi — OlibKet" },

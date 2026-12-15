@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { errorMessage, fmtDateTime, fmtSum } from "@/lib/format";
 
 export const Route = createFileRoute("/hisob")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Hisob va to‘lovlar (DEMO) — OlibKet" },

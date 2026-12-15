@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/format";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   validateSearch: (s: Record<string, unknown>): { next?: string } =>
     typeof s["next"] === "string" ? { next: oauthReturnPath(s["next"]) } : {},
   head: () => ({

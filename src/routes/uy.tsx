@@ -17,6 +17,7 @@ import { amountLabel, errorMessage, fmtDateTime, fmtTime, friendlyWindow, outcom
 import { routeTimeliness } from "@/lib/timeliness";
 
 export const Route = createFileRoute("/uy")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Mening uyim — OlibKet" },

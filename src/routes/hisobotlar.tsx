@@ -14,6 +14,7 @@ import { localDay,filterRows,filterTickets,filterRequests,reportMetrics,rowsCsv,
 import { errorMessage,fmtWindow,fmtDateTime,outcomeLabel,responseLabel } from "@/lib/format";
 
 export const Route = createFileRoute("/hisobotlar")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Hisobotlar — OlibKet" },

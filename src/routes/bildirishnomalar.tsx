@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessage, fmtDateTime } from "@/lib/format";
 
 export const Route = createFileRoute("/bildirishnomalar")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Bildirishnomalar — OlibKet" },

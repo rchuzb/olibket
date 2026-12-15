@@ -56,3 +56,4 @@ use the editor.
 - New pilot scenarios are additive synthetic rows, and demo reset handles their dependent history without touching real records. Why: existing demos and production data remain intact.
 - Remote MCP uses managed OAuth with client-claim verification and caller-scoped reads in src/lib/mcp; keep transport routes SDK-generated. Why: assistants cannot bypass account permissions or silently mutate operations.
 - Consent uses the existing sign-in page with a canonical local next path; browser tools stay on their owning screens with static-name telemetry. Why: authorization survives login and page-local tools cannot outlive visible permissions.
+- Sitemap URLs derive from required staticData.sitemap route decisions; exclude account and operational pages and omit invented lastmod dates. Why: only public content belongs in search discovery.

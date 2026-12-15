@@ -17,6 +17,7 @@ import { Route as HaydovchiRouteImport } from './routes/haydovchi'
 import { Route as HisobRouteImport } from './routes/hisob'
 import { Route as HisobotlarRouteImport } from './routes/hisobotlar'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SozlamalarRouteImport } from './routes/sozlamalar'
 import { Route as UyRouteImport } from './routes/uy'
 import { Route as YoriqnomaRouteImport } from './routes/yoriqnoma'
@@ -64,6 +65,11 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SozlamalarRoute = SozlamalarRouteImport.update({
   id: '/sozlamalar',
   path: '/sozlamalar',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
   '/mcp': typeof McpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
   '/mcp': typeof McpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
   '/mcp': typeof McpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/hisob'
     | '/hisobotlar'
     | '/mcp'
+    | '/sitemap.xml'
     | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/hisob'
     | '/hisobotlar'
     | '/mcp'
+    | '/sitemap.xml'
     | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/hisob'
     | '/hisobotlar'
     | '/mcp'
+    | '/sitemap.xml'
     | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
@@ -205,6 +217,7 @@ export interface RootRouteChildren {
   HisobRoute: typeof HisobRoute
   HisobotlarRoute: typeof HisobotlarRoute
   McpRoute: typeof McpRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SozlamalarRoute: typeof SozlamalarRoute
   UyRoute: typeof UyRoute
   YoriqnomaRoute: typeof YoriqnomaRoute
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sozlamalar': {
       id: '/sozlamalar'
       path: '/sozlamalar'
@@ -325,6 +345,7 @@ const rootRouteChildren: RootRouteChildren = {
   HisobRoute: HisobRoute,
   HisobotlarRoute: HisobotlarRoute,
   McpRoute: McpRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SozlamalarRoute: SozlamalarRoute,
   UyRoute: UyRoute,
   YoriqnomaRoute: YoriqnomaRoute,
