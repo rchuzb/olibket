@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiDispetcherRouteImport } from './routes/ai-dispetcher'
 import { Route as BildirishnomalarRouteImport } from './routes/bildirishnomalar'
 import { Route as BiznesRouteImport } from './routes/biznes'
+import { Route as BiznesMijozlarRouteImport } from './routes/biznes-mijozlar'
 import { Route as BoshqaruvRouteImport } from './routes/boshqaruv'
 import { Route as DispetcherRouteImport } from './routes/dispetcher'
 import { Route as HaydovchiRouteImport } from './routes/haydovchi'
@@ -46,6 +47,11 @@ const BildirishnomalarRoute = BildirishnomalarRouteImport.update({
 const BiznesRoute = BiznesRouteImport.update({
   id: '/biznes',
   path: '/biznes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BiznesMijozlarRoute = BiznesMijozlarRouteImport.update({
+  id: '/biznes-mijozlar',
+  path: '/biznes-mijozlar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BoshqaruvRoute = BoshqaruvRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/ai-dispetcher': typeof AiDispetcherRoute
   '/bildirishnomalar': typeof BildirishnomalarRoute
   '/biznes': typeof BiznesRoute
+  '/biznes-mijozlar': typeof BiznesMijozlarRoute
   '/boshqaruv': typeof BoshqaruvRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/ai-dispetcher': typeof AiDispetcherRoute
   '/bildirishnomalar': typeof BildirishnomalarRoute
   '/biznes': typeof BiznesRoute
+  '/biznes-mijozlar': typeof BiznesMijozlarRoute
   '/boshqaruv': typeof BoshqaruvRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/ai-dispetcher': typeof AiDispetcherRoute
   '/bildirishnomalar': typeof BildirishnomalarRoute
   '/biznes': typeof BiznesRoute
+  '/biznes-mijozlar': typeof BiznesMijozlarRoute
   '/boshqaruv': typeof BoshqaruvRoute
   '/dispetcher': typeof DispetcherRoute
   '/haydovchi': typeof HaydovchiRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/ai-dispetcher'
     | '/bildirishnomalar'
     | '/biznes'
+    | '/biznes-mijozlar'
     | '/boshqaruv'
     | '/dispetcher'
     | '/haydovchi'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/ai-dispetcher'
     | '/bildirishnomalar'
     | '/biznes'
+    | '/biznes-mijozlar'
     | '/boshqaruv'
     | '/dispetcher'
     | '/haydovchi'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/ai-dispetcher'
     | '/bildirishnomalar'
     | '/biznes'
+    | '/biznes-mijozlar'
     | '/boshqaruv'
     | '/dispetcher'
     | '/haydovchi'
@@ -249,6 +261,7 @@ export interface RootRouteChildren {
   AiDispetcherRoute: typeof AiDispetcherRoute
   BildirishnomalarRoute: typeof BildirishnomalarRoute
   BiznesRoute: typeof BiznesRoute
+  BiznesMijozlarRoute: typeof BiznesMijozlarRoute
   BoshqaruvRoute: typeof BoshqaruvRoute
   DispetcherRoute: typeof DispetcherRoute
   HaydovchiRoute: typeof HaydovchiRoute
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/biznes'
       fullPath: '/biznes'
       preLoaderRoute: typeof BiznesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/biznes-mijozlar': {
+      id: '/biznes-mijozlar'
+      path: '/biznes-mijozlar'
+      fullPath: '/biznes-mijozlar'
+      preLoaderRoute: typeof BiznesMijozlarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/boshqaruv': {
@@ -401,6 +421,7 @@ const rootRouteChildren: RootRouteChildren = {
   AiDispetcherRoute: AiDispetcherRoute,
   BildirishnomalarRoute: BildirishnomalarRoute,
   BiznesRoute: BiznesRoute,
+  BiznesMijozlarRoute: BiznesMijozlarRoute,
   BoshqaruvRoute: BoshqaruvRoute,
   DispetcherRoute: DispetcherRoute,
   HaydovchiRoute: HaydovchiRoute,

@@ -22,7 +22,7 @@ export function useNotifications(uid: string | undefined) {
   });
 }
 
-export function NotificationBell({ uid, home }: { uid: string; home: "/uy" | "/haydovchi" | "/dispetcher" }) {
+export function NotificationBell({ uid, home }: { uid: string; home: "/uy" | "/haydovchi" | "/dispetcher" | "/biznes" }) {
   const qc = useQueryClient();
   const { data = [], isError } = useNotifications(uid);
   const unread = data.filter((n) => !n.read_at).length;
