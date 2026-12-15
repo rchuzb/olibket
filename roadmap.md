@@ -10,6 +10,8 @@
 - [x] Address independent review's street-demand bypass with the same retired-account guard; verify deployed helper checks
 
 ## Agent integrations
+- [x] Live OAuth role audit: temporary household, driver, dispatcher; unrelated-record isolation, role removal, input validation and non-OAuth rejection
+- [x] Membership removal, dispatcher revocation, seven permanent MCP boundary tests and verified synthetic-test cleanup; no permission leaks found
 - [x] Managed OAuth activation, protected read-only MCP tools and consent/login return flow
 - [x] Browser-local dispatcher summary tool with fail-open telemetry
 - [x] 79 tests; real OAuth approve/deny and token exchange, dispatcher reads, household restrictions, ordinary session rejection, invalid/already-approved consent, emulated browser tool cleanup verified (canonical-domain browser proxy)
