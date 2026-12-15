@@ -1,4 +1,10 @@
 # OlibKet corrective fixes (round 3)
+## Agent integrations
+- [x] Managed OAuth activation, protected read-only MCP tools and consent/login return flow
+- [x] Browser-local dispatcher summary tool with fail-open telemetry
+- [x] 79 tests; real OAuth approve/deny and token exchange, dispatcher reads, household restrictions, ordinary session rejection, invalid/already-approved consent, emulated browser tool cleanup verified (canonical-domain browser proxy)
+- [ ] Republish to make the new integration available to external clients (owner action)
+
 - [x] P1 Shared delay definitions, consistent cards
 - [x] P2 Separate stop execution states from household response
 - [x] P3 Request ↔ route stop linking, honest household card

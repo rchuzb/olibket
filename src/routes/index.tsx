@@ -8,8 +8,11 @@ import { Label } from "@/components/ui/label";
 import { LogoMark } from "@/components/olib/Logo";
 import { homeFor, useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/format";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): { next?: string } =>
+    typeof s["next"] === "string" ? { next: oauthReturnPath(s["next"]) } : {},
   head: () => ({
     meta: [
       { title: "OlibKet — Kirish" },
@@ -31,6 +34,7 @@ const demo = [
 ];
 
 function Index() {
+  const { next } = Route.useSearch();
   const { session, me, loading } = useMe();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -40,10 +44,14 @@ function Index() {
 
   useEffect(() => {
     if (session && me) {
+      if (next && next !== "/") {
+        navigate({ href: next, replace: true });
+        return;
+      }
       const to = homeFor(me.roles);
       if (to !== "/") navigate({ to });
     }
-  }, [session, me, navigate]);
+  }, [session, me, navigate, next]);
 
   const signIn = async (e: string, p: string) => {
     setBusy(true); setErr(null);

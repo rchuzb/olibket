@@ -54,3 +54,5 @@ use the editor.
 - Conversational AI runs only in an authenticated server function and classifies intent; deterministic answers use the authorized operational dataset. Why: language understanding must not invent quantities or execute unapproved operations.
 - Capacity ledgers retain the original collection vehicle and reconcile corrections relative to unloading history; loaded routes require explicit unloading before completion. Why: replacements and corrections must not leave phantom or untracked payloads.
 - New pilot scenarios are additive synthetic rows, and demo reset handles their dependent history without touching real records. Why: existing demos and production data remain intact.
+- Remote MCP uses managed OAuth with client-claim verification and caller-scoped reads in src/lib/mcp; keep transport routes SDK-generated. Why: assistants cannot bypass account permissions or silently mutate operations.
+- Consent uses the existing sign-in page with a canonical local next path; browser tools stay on their owning screens with static-name telemetry. Why: authorization survives login and page-local tools cannot outlive visible permissions.

@@ -22,6 +22,8 @@ import { useRealtimeInvalidate } from "@/components/olib/realtime";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { errorMessage } from "@/lib/format";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 export const Route = createFileRoute("/ai-dispetcher")({
   validateSearch: (s: Record<string, unknown>) => ({
     view: typeof s["view"] === "string" ? s["view"] : "planner",
@@ -59,6 +61,17 @@ function ControlCenter() {
     true,
   );
   const data = q.data;
+  useWebMCP({
+    name: "read_dispatcher_screen",
+    description: "Read the four summary figures currently shown on the AI dispatcher screen, without changing data or the selected view.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+    execute: () => runWebMCPTool("read_dispatcher_screen", () => {
+      if (q.isLoading) return "Ma’lumotlar yuklanmoqda.";
+      if (q.isError || !data) throw new Error("Ma’lumotlarni o‘qib bo‘lmadi. Qayta urinib ko‘ring.");
+      return `Faol reyslar: ${data.routes.length}; nosoz transportlar: ${data.vehicles.filter(v => v.operational_status === "broken").length}; xizmat kutilayotgan uylar: ${data.routes.reduce((n, r) => n + r.remaining_households, 0)}; tasdiq kutilayotgan tavsiyalar: ${data.recommendations.filter(a => a.status === "draft").length}. Real va DEMO yozuvlar birga. GPS va yo‘l masofasi tasdiqlanmagan.`;
+    }),
+  });
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-5">

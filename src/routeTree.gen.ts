@@ -16,9 +16,12 @@ import { Route as DispetcherRouteImport } from './routes/dispetcher'
 import { Route as HaydovchiRouteImport } from './routes/haydovchi'
 import { Route as HisobRouteImport } from './routes/hisob'
 import { Route as HisobotlarRouteImport } from './routes/hisobotlar'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SozlamalarRouteImport } from './routes/sozlamalar'
 import { Route as UyRouteImport } from './routes/uy'
 import { Route as YoriqnomaRouteImport } from './routes/yoriqnoma'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicDemoSetupRouteImport } from './routes/api/public/demo-setup'
 
 const IndexRoute = IndexRouteImport.update({
@@ -56,6 +59,11 @@ const HisobotlarRoute = HisobotlarRouteImport.update({
   path: '/hisobotlar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SozlamalarRoute = SozlamalarRouteImport.update({
   id: '/sozlamalar',
   path: '/sozlamalar',
@@ -69,6 +77,17 @@ const UyRoute = UyRouteImport.update({
 const YoriqnomaRoute = YoriqnomaRouteImport.update({
   id: '/yoriqnoma',
   path: '/yoriqnoma',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicDemoSetupRoute = ApiPublicDemoSetupRouteImport.update({
@@ -85,9 +104,12 @@ export interface FileRoutesByFullPath {
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/mcp': typeof McpRoute
   '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
 }
 export interface FileRoutesByTo {
@@ -98,9 +120,12 @@ export interface FileRoutesByTo {
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/mcp': typeof McpRoute
   '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
 }
 export interface FileRoutesById {
@@ -112,9 +137,12 @@ export interface FileRoutesById {
   '/haydovchi': typeof HaydovchiRoute
   '/hisob': typeof HisobRoute
   '/hisobotlar': typeof HisobotlarRoute
+  '/mcp': typeof McpRoute
   '/sozlamalar': typeof SozlamalarRoute
   '/uy': typeof UyRoute
   '/yoriqnoma': typeof YoriqnomaRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/demo-setup': typeof ApiPublicDemoSetupRoute
 }
 export interface FileRouteTypes {
@@ -127,9 +155,12 @@ export interface FileRouteTypes {
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/mcp'
     | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
+    | '/.well-known/oauth-protected-resource'
+    | '/.lovable/oauth/consent'
     | '/api/public/demo-setup'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -140,9 +171,12 @@ export interface FileRouteTypes {
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/mcp'
     | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
+    | '/.well-known/oauth-protected-resource'
+    | '/.lovable/oauth/consent'
     | '/api/public/demo-setup'
   id:
     | '__root__'
@@ -153,9 +187,12 @@ export interface FileRouteTypes {
     | '/haydovchi'
     | '/hisob'
     | '/hisobotlar'
+    | '/mcp'
     | '/sozlamalar'
     | '/uy'
     | '/yoriqnoma'
+    | '/.well-known/oauth-protected-resource'
+    | '/.lovable/oauth/consent'
     | '/api/public/demo-setup'
   fileRoutesById: FileRoutesById
 }
@@ -167,9 +204,12 @@ export interface RootRouteChildren {
   HaydovchiRoute: typeof HaydovchiRoute
   HisobRoute: typeof HisobRoute
   HisobotlarRoute: typeof HisobotlarRoute
+  McpRoute: typeof McpRoute
   SozlamalarRoute: typeof SozlamalarRoute
   UyRoute: typeof UyRoute
   YoriqnomaRoute: typeof YoriqnomaRoute
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicDemoSetupRoute: typeof ApiPublicDemoSetupRoute
 }
 
@@ -224,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HisobotlarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sozlamalar': {
       id: '/sozlamalar'
       path: '/sozlamalar'
@@ -245,6 +292,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YoriqnomaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/demo-setup': {
       id: '/api/public/demo-setup'
       path: '/api/public/demo-setup'
@@ -263,9 +324,13 @@ const rootRouteChildren: RootRouteChildren = {
   HaydovchiRoute: HaydovchiRoute,
   HisobRoute: HisobRoute,
   HisobotlarRoute: HisobotlarRoute,
+  McpRoute: McpRoute,
   SozlamalarRoute: SozlamalarRoute,
   UyRoute: UyRoute,
   YoriqnomaRoute: YoriqnomaRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicDemoSetupRoute: ApiPublicDemoSetupRoute,
 }
 export const routeTree = rootRouteImport
