@@ -1,43 +1,42 @@
 # OlibKet — Toza ko‘cha. Aniq xizmat.
 
-Waste collection coordination MVP (households, dispatchers, drivers). UI in Uzbek Latin.
+Waste collection coordination for households, drivers, dispatchers and business customers. Interface in Uzbek Latin; times in Asia/Tashkent.
 
-## Demo access and staff sign-in
+## Access
 
-- The landing page offers five demo roles (Aholi, Haydovchi, AI dispetcher, Biznes, Administrator). Choosing one creates a throwaway account inside its own 12-hour synthetic organisation — no email or password. All rows are marked DEMO and are invisible to other visitors; expired environments are deleted.
-- Real accounts sign in under “Xodimlar uchun kirish” (`/kirish`). The old shared demo accounts stay retired; `/api/public/demo-setup` still returns 410.
-- Every table is scoped by `organization_id`; backend functions run under a role that row-level security applies to, so one organisation cannot read or change another's records.
-- Demo billing remains read-only. Telegram, SMS, payments, E-IMZO, live GPS and road routing are not connected.
+- **Demo:** the landing page offers five roles (Aholi, Haydovchi, AI dispetcher, Biznes, Administrator). Choosing one creates a throwaway account inside its own 12-hour synthetic organisation — no email or password. Every row is marked DEMO and is invisible to other visitors; expired environments are deleted.
+- **Staff:** real accounts sign in under “Xodimlar uchun kirish” (`/kirish`). The old shared demo accounts stay retired; `/api/public/demo-setup` returns 410.
+- **Isolation:** every table carries `organization_id` with a restrictive row-level-security policy, and backend functions run under a role that the same policies apply to, so one organisation cannot read or change another's records. Uploaded files live in a private bucket under the organisation's folder.
 
-## Added on 15 Dec 2026
+## What works
 
-- “AQILLI REJALASHTIRISH”: a proposed plan for all eligible streets with household-level splitting of streets heavier than one usable vehicle load; saved as drafts and scheduled only after a dispatcher approves. Distances are straight-line estimates.
-- Breakdown without a fitting replacement: unserved households are released for replanning; recorded collections stay.
-- OlibKet Biznes: business registration, contract applications, staff review to draft / awaiting signature / active (signing is recorded, not performed).
-- Not yet built: special waste orders, contract PDFs, tariff tables, mahalla hierarchy, maintenance history, repeated-trip analysis, automation modes, offline queue, staff invitations.
+- Household waste signals, street demand (70% threshold), dispatcher scheduling, driver execution, household confirmation and disputes, service tickets, audit log, operational reports, map.
+- **AQILLI REJALASHTIRISH:** a whole-day plan that splits a street heavier than one usable vehicle load into household groups. Nothing is scheduled until a dispatcher approves. The older single-trip builder groups whole streets only and hands oversized streets to the daily plan instead of refusing them.
+- **Breakdowns:** approved replacement vehicle, or release of unserved households for replanning; recorded collections stay.
+- **Business customers:** registration, contract applications, staff review to draft / awaiting signature / active. Signing is recorded, not performed.
+- **Contract PDF:** Uzbek-language contract file generated in the browser from the business account and application. Anything not yet active is labelled “SHARTNOMA LOYIHASI — IMZOLANMAGAN” on every page. The text is a draft, not legal advice.
+- **Special waste orders** (construction and bulky): households and businesses order with photos, quantity, address and phone; staff quote; the customer accepts or declines; staff assign a vehicle that supports the waste type, is not broken and has enough safe capacity; the driver starts and completes with the real weight; every step is tracked.
+- **Regional tariffs:** stored per organisation with region, unit, decision number and date, effective dates and source document. Every organisation starts with the Jizzakh Regional Council decision VII-29-144-3-0-K/26 of 15 May 2026, effective 15 May 2026, excluding VAT: households 8,500 UZS/person/month; legal entities 140,000 UZS/tonne; sanitation company delivery 304,000 UZS/tonne; landfill 34,800 UZS/tonne. The values and the effective date were supplied by the project owner; no copy of the decision has been uploaded.
+- **Mahallas:** structured mahalla records; one vehicle can be assigned to several mahallas.
+- **Repeated trips:** dispatchers record why a street was visited again. Capacity, mandatory-deadline, breakdown, special-order and blocked-access trips are necessary; missed households, late requests, planning errors and waste not put out are potentially avoidable. The totals can be sent to the economic calculator.
+- **AI assistant:** the language model only chooses which of seven read-only tools to run (route plan, vehicle availability, breakdowns, savings and repeated trips, deadlines, special orders, business contracts). All figures are computed from rows the signed-in dispatcher may read, and operational changes are offered as a link to the screen where a person approves them. Without the model, a keyword fallback picks the tools.
+- **Agent access (MCP):** read-only tools behind OAuth, scoped to the caller's permissions.
 
-## Feature status
-**Working:** sign-in with roles, row-level security, waste requests (duplicate-protected, withdrawable), realtime street demand (70% threshold, distinct households), rule-based recommendations, route scheduling with validation/idempotency, in-app notifications, driver outcomes, vehicle breakdown + rescheduling, route completion with carry-forward, household confirm/dispute, 72h no-response expiry (applied on dashboard load), dispute management, audit log, operational reports, map (OpenStreetMap) with list fallback.
-**Simulated:** historical demo billing records (read-only, no real money), demo controls (reset, house-7 signal, 72h shift, overdue case).
-New simulated payments are disabled, including direct calls; demo reset preserves billing history and balances.
-**Requires external integration:** Telegram delivery (not configured — shows “Telegram ulanmagan”), real payment gateway, official billing.
+## Simulated or not connected
 
-## Enhanced demonstration
-1. Open the dispatcher view and confirm **Demo holatini tiklash** to restore only synthetic activity.
-2. Street A starts at 6/10; sign in as house 7 and submit a waste request to reach 7/10.
-3. Street B has an overdue commitment and takes priority. Street C is an optional proximity suggestion, not a verified road route.
-4. Schedule A and optionally C, then sign in as the assigned driver, start the route and record collection for house 7.
-5. Return to house 7 and explicitly confirm collection. The driver statement and household confirmation remain separate.
-6. Explore service tickets, today's execution, operational setup/CSV preview, and filtered reports with separate collection, ticket and request exports.
+- Demo streets, households, vehicles and the sample business are synthetic. Demo billing history is read-only; no money moves.
+- Not connected: Telegram, SMS, online payments, E-IMZO, live GPS, road-network routing (distances are straight-line estimates).
 
-Enhancements use additive migrations 0002–0006: preparation settings and three-street demo data, independent service tickets, operational setup/import validation, route-household history snapshots, demo safeguards and dispatcher report dimensions. Real records are not reset.
+## Known limits
 
-## Verification
-28 automated tests passed across demand, status, report filtering, CSV safety/import and routing. Browser checks passed for role sign-ins, reset, request persistence, A's 7/10 signal, B-first priority, C suggestion, A+C scheduling, household schedule update, driver collection, separate household confirmation, filtered map, report/setup rendering and simulated billing labels.
+- The daily plan does not yet use vehicle-to-mahalla assignments as a constraint, and does not schedule special orders or business pickups.
+- Special order assignment checks clashes with scheduled trips and other special orders at the chosen start time only; it does not reserve a duration.
+- Later trips already scheduled on a broken vehicle are reassigned one by one; there is no downtime report.
+- Repeated trips are recorded by dispatchers, not detected automatically. Economic figures come from values people enter.
+- No staff invitations, organisation onboarding screen, household-account linking, maintenance history, automation modes or offline queue. Roles for real accounts are granted in the database.
+- Demo visitors can upload photos; files of expired demo environments are not removed automatically.
 
-The complete 22-scenario acceptance matrix was not executed. Breakdown/rescheduling, missed-service ticket transitions, import persistence, retry authorization and all notification variants still need dedicated end-to-end acceptance checks. Demo walkthrough/expiry remain explicitly simulated; historical payments are read-only; Telegram, real payments and official billing remain unconnected.
+## Checks
 
-## Onboarding and isolation gaps (not implemented)
-- Single service organization: there is no organization table yet, so dispatchers see all records. Multi-organization isolation needs a reviewed backfill before records are assigned to organizations.
-- No secure household-account linking, staff invitations or access-revocation UI. Roles are granted only by database administrators.
-- Retired public demo accounts cannot access application records. Private accounts need explicit roles and household membership; demo controls only touch `is_demo` records.
+- `bunx vitest run` — rule tests for demand, timeliness, planning, organisation isolation, business rules, contract drafts, tariffs, vehicle compatibility, repeated trips and assistant tools.
+- Browser walkthroughs run against isolated demo environments; see `roadmap.md` for what was exercised.

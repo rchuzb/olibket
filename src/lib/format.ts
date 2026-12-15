@@ -14,8 +14,12 @@ export function fmtWindow(start: string | null | undefined, end: string | null |
   if (!start || !end) return "—";
   return `${fmtDateTime(start)} – ${fmtTime(end)}`;
 }
+/** Groups thousands with spaces the same way in every browser (some lack Uzbek number formatting). */
+export function fmtInt(n: number): string {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
 export function fmtSum(n: number): string {
-  return `${new Intl.NumberFormat("uz-UZ").format(n)} so‘m`;
+  return `${fmtInt(n)} so‘m`;
 }
 export function daysSince(iso: string, now = Date.now()): number {
   return Math.floor((now - new Date(iso).getTime()) / 86_400_000);

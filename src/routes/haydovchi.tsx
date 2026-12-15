@@ -1,3 +1,4 @@
+import { DriverSpecialOrders } from "@/components/olib/SpecialOrders";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -219,6 +220,7 @@ function DriverView({ uid }: { uid: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <DriverSpecialOrders uid={uid} />
     </div>
   );
 }

@@ -87,8 +87,10 @@ describe("Copilot hard rules", () => {
       planGroups([street("A", 850), { ...street("B", 950), latitude: null }], vehicle).groups,
     ).toHaveLength(2);
   });
-  it("flags a street exceeding capacity for separate household planning", () => {
-    expect(planGroups([street("big", 3400)], vehicle).blocked).toHaveLength(1);
+  it("hands a street exceeding one load to household-level planning instead of refusing it", () => {
+    const r = planGroups([street("big", 3400), street("A", 850)], vehicle);
+    expect(r.needsSplit.map((s) => s.name)).toEqual(["big"]);
+    expect(r.groups.flat().map((s) => s.name)).toEqual(["A"]);
   });
   it("uses exact utilization boundaries and prohibits above 100 percent", () => {
     expect(capacityState(1920, 3200)).toBe("normal");

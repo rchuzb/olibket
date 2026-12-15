@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, FlaskConical, History, LifeBuoy, Loader2, MapPin, ThumbsDown, ThumbsUp, Trash2, Undo2, Users } from "lucide-react";
+import { SpecialOrders } from "@/components/olib/SpecialOrders";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, FlaskConical, History, LifeBuoy, Loader2, MapPin, ThumbsDown, ThumbsUp, Trash2, Truck, Undo2, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { GuidedDemo } from "@/components/olib/GuidedDemo";
 import { HouseholdHelpDialog, HouseholdTicketList } from "@/components/olib/HouseholdHelp";
@@ -36,7 +37,7 @@ function NoHousehold() {
 }
 
 
-function HouseholdView({ hid }: { uid: string; hid: string }) {
+function HouseholdView({ uid, hid }: { uid: string; hid: string }) {
   const qc = useQueryClient();
   const key = ["household", hid];
   useRealtimeInvalidate(["waste_requests", "collection_events", "disputes", "routes"], [key, ["demand"]], true);
@@ -205,6 +206,9 @@ function HouseholdView({ hid }: { uid: string; hid: string }) {
         </Collapse>
         <Collapse title="Mening murojaatlarim" icon={<LifeBuoy className="size-4" />}>
           <HouseholdTicketList hid={hid} />
+        </Collapse>
+        <Collapse title="Qurilish va yirik chiqindi buyurtmasi" icon={<Truck className="size-4" />}>
+          <SpecialOrders uid={uid} kind="household" defaultAddress={`${h.streets?.name ?? ""}, ${h.house_number}-uy`} />
         </Collapse>
         <Collapse title="Manzil va aloqa" icon={<MapPin className="size-4" />}>
           <dl className="grid gap-2 text-sm">

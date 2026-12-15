@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { RepeatSeed } from "./RepeatVisits";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, Loader2, Save } from "lucide-react";
@@ -33,12 +34,20 @@ export const efficiencyFields: { key: keyof EfficiencyInputs; label: string }[] 
   { key: "weightKg", label: "Yig‘ilgan chiqindi · kg" },
   { key: "households", label: "Xizmat ko‘rsatilgan uylar" },
 ];
-export function EfficiencyPanel() {
+export function EfficiencyPanel({ seed = null }: { seed?: RepeatSeed | null }) {
   const qc = useQueryClient();
   const [inputs, setInputs] = useState<EfficiencyInputs>(emptyEfficiency);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(() => localDay(new Date().toISOString()));
   const [basis, setBasis] = useState("forecast");
+  // Recorded repeat visits: all of them against the necessary ones, so the difference is the avoidable part.
+  useEffect(() => {
+    if (!seed) return;
+    setTitle(seed.title);
+    setDate(seed.date);
+    setBasis("measured");
+    setInputs((x) => ({ ...x, baselineTrips: seed.baselineTrips, comparisonTrips: seed.comparisonTrips, baselineKm: seed.baselineKm, comparisonKm: seed.comparisonKm }));
+  }, [seed]);
   const reports = useQuery({
     queryKey: ["efficiency"],
     queryFn: async () => {

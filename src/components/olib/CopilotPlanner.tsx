@@ -60,7 +60,7 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
   const v = data.vehicles.find((x) => x.id === vehicle);
   const streets = data.streets.filter((s) => scope === "all" || s.is_demo === (scope === "demo"));
   const groups = useMemo(
-    () => (v ? planGroups(streets, v) : { groups: [], blocked: [] }),
+    () => (v ? planGroups(streets, v) : { groups: [], needsSplit: [] }),
     [streets, v],
   );
   const kg = selected.reduce(
@@ -68,6 +68,8 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
     0,
   );
   const remaining = v ? usableCapacity(v) : null;
+  /** Whole-street trips cannot carry these; the daily plan splits them by household. */
+  const oversized = (s: { estimated_kg: number }) => remaining !== null && s.estimated_kg > remaining;
   const canSave =
     selected.length > 0 &&
     !!v &&
@@ -145,7 +147,7 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
           </Button>
         </div>
       </div>
-      <DailyPlanner data={data} />
+      <div id="kunlik-reja" className="scroll-mt-28"><DailyPlanner data={data} /></div>
       <section aria-label="Reys rejalashtirish" className="space-y-4">
         <h2 className="font-display text-lg font-bold">Bitta reysni qo‘lda tuzish</h2>
         <div className="flex flex-wrap items-end gap-3">
@@ -271,12 +273,17 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
             {groups.groups.length === 0 && (
               <p className="mt-2 text-sm">Yangi reys uchun mos ko‘cha aniqlanmadi.</p>
             )}
-            {groups.blocked.map((s) => (
-              <p key={s.street_id} className="mt-2 text-sm text-destructive">
-                {s.name}: {Math.round(s.estimated_kg)} kg bitta reys sig‘imidan oshadi. “AQILLI
-                REJALASHTIRISH” uni xonadon guruhlariga bo‘lib beradi.
-              </p>
-            ))}
+            {groups.needsSplit.length > 0 && (
+              <div className="mt-3 rounded-lg bg-accent p-3 text-sm text-accent-foreground">
+                <p>
+                  {groups.needsSplit.map((s) => `${s.name} (${Math.round(s.estimated_kg)} kg)`).join(", ")} bitta reysga sig‘maydi.
+                  Bu ko‘chalar rad etilmaydi: “AQILLI REJALASHTIRISH” ularni xonadon guruhlariga bo‘lib, bir nechta reysga taqsimlaydi.
+                </p>
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => document.getElementById("kunlik-reja")?.scrollIntoView({ behavior: "smooth" })}>
+                  Kunlik rejaga o‘tish
+                </Button>
+              </div>
+            )}
           </div>
         )}
         <div className="overflow-x-auto">
@@ -296,7 +303,7 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
                     <label className="flex items-center gap-2">
                       <Checkbox
                         checked={selected.includes(s.street_id)}
-                        disabled={!!s.next_route_id}
+                        disabled={!!s.next_route_id || oversized(s)}
                         onCheckedChange={(c) =>
                           setSelected((a) =>
                             c ? [...a, s.street_id] : a.filter((id) => id !== s.street_id),
@@ -306,6 +313,7 @@ export function CopilotPlanner({ data }: { data: CopilotDataset }) {
                       <span>
                         {s.name}
                         {s.is_demo && <span className="ml-1 text-xs text-status-warn">DEMO</span>}
+                        {oversized(s) && <span className="ml-1 text-xs text-muted-foreground">· bitta reysga sig‘maydi — kunlik rejada bo‘linadi</span>}
                       </span>
                     </label>
                   </td>

@@ -183,18 +183,22 @@ export function geographicKm(a: PlanStreet, b: PlanStreet) {
     Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dlng / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-/** Priority-first, capacity-feasible grouping; geographic estimates, not a road solver. */
+/**
+ * Whole-street grouping for the manual single-trip builder; geographic estimates, not a road solver.
+ * A street heavier than one usable load is never refused: it is returned in needsSplit and planned
+ * by planDay, which divides it into household groups.
+ */
 export function planGroups(streets: PlanStreet[], v: FleetVehicle, now = Date.now()) {
   const capacity = usableCapacity(v);
   const groups: PlanStreet[][] = [];
-  const blocked: PlanStreet[] = [];
+  const needsSplit: PlanStreet[] = [];
   if (
     capacity === null ||
     capacity <= 0 ||
     v.operational_status === "broken" ||
     !v.supported_waste.includes("household")
   )
-    return { groups, blocked: streets };
+    return { groups, needsSplit };
   const eligible = streets
     .filter((s) => !s.next_route_id && (s.demand_households > 0 || priority(s, now).urgent))
     .sort(
@@ -202,7 +206,7 @@ export function planGroups(streets: PlanStreet[], v: FleetVehicle, now = Date.no
     );
   for (const s of eligible) {
     if (s.estimated_kg > capacity) {
-      blocked.push(s);
+      needsSplit.push(s);
       continue;
     }
     const group = groups.find(
@@ -213,7 +217,7 @@ export function planGroups(streets: PlanStreet[], v: FleetVehicle, now = Date.no
     if (group) group.push(s);
     else groups.push([s]);
   }
-  return { groups, blocked };
+  return { groups, needsSplit };
 }
 const nullable = num.nullable();
 export const efficiencySchema = z.object({

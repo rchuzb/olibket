@@ -1,3 +1,4 @@
+import { fmtInt } from "./format";
 import { applicationNo, frequencies, orgTypes, wasteCategories } from "./business";
 
 export type ContractInput = {
@@ -16,7 +17,7 @@ export type ContractDocument = { title: string; number: string; draft: boolean; 
 export const contractReady = (a: { status: string; tariff_uzs_per_tonne: number | null }) =>
   a.tariff_uzs_per_tonne !== null && ["draft", "awaiting_signature", "active"].includes(a.status);
 
-const money = (n: number) => new Intl.NumberFormat("uz-UZ").format(Math.round(n)).replace(/[\u00a0\u202f]/g, " ");
+const money = fmtInt;
 const blank = "____________________";
 
 /** Builds the Uzbek contract text. Anything other than an active contract is labelled as an unsigned draft. */
@@ -37,7 +38,7 @@ export function contractDocument(x: ContractInput): ContractDocument {
     f("Hujjat tayyorlangan sana", x.generatedOn),
     h("1. Tomonlar"),
     f("Ijrochi", `${x.provider.name}. Rekvizitlari (STIR, manzil, bank hisobi, rahbar) imzolashdan oldin to‘ldiriladi.`),
-    f("Buyurtmachi", `${b.name} (${orgTypes[b.org_type] ?? b.org_type})`),
+    f("Buyurtmachi", `${b.name} — ${orgTypes[b.org_type] ?? b.org_type}`),
     f("STIR", b.stir),
     f("Yuridik manzil", b.legal_address),
     f("Mas’ul vakil", `${b.representative}, tel. ${b.phone}${b.email ? `, ${b.email}` : ""}`),
@@ -62,8 +63,17 @@ export function contractDocument(x: ContractInput): ContractDocument {
     t("6.2. Nizolar muzokaralar yo‘li bilan, kelishuvga erishilmasa, qonunchilikda belgilangan tartibda hal qilinadi."),
     ...(draft ? [t("6.3. Ushbu hujjat avtomatik tayyorlangan loyiha bo‘lib, yuridik maslahat emas. Imzolashdan oldin tomonlar va yurist tomonidan tekshirilishi kerak. Tizim elektron imzo qo‘ymaydi.")] : []),
     h("7. Tomonlarning imzolari"),
-    f("Ijrochi", `${x.provider.name}    Imzo: ${blank}    Sana: ${blank}`),
-    f("Buyurtmachi", `${b.name}    Imzo: ${blank}    Sana: ${blank}`),
+    f("Ijrochi", x.provider.name),
+    f("Imzo va sana", `${blank}   ${blank}`),
+    f("Buyurtmachi", b.name),
+    f("Imzo va sana", `${blank}   ${blank}`),
   ];
   return { title: "CHIQINDILARNI OLIB KETISH XIZMATINI KO‘RSATISH SHARTNOMASI", number, draft, banner, blocks, fileName: `OlibKet-shartnoma-${number}${draft ? "-loyiha" : ""}.pdf` };
 }
+
+/** Names the council decision only when the contract tariff equals a stored tariff. */
+export function basisFor(tariffs: { category: string; amount_uzs: number; decision_number: string; decision_date: string; region: string }[], amount: number | null) {
+  const t = tariffs.find((x) => x.category === "legal_entity_tonne" && x.amount_uzs === amount);
+  return t ? `${t.region} Kengashining ${t.decision_date} sanadagi ${t.decision_number}-son qarori` : null;
+}
+

@@ -1,3 +1,4 @@
+import { RepeatVisits, type RepeatSeed } from "@/components/olib/RepeatVisits";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -42,7 +43,7 @@ const rows: { k: string; label: string; def: string }[] = [
 ];
 
 function Reports() {
-  const today=localDay(new Date().toISOString());
+  const today=localDay(new Date().toISOString());const [seed,setSeed]=useState<RepeatSeed|null>(null);
   const [filters,setFilters]=useState<ReportFilters>({from:localDay(new Date(Date.now()-7*86400000).toISOString()),to:today,street:'all',driver:'all',route:'all',outcome:'all',confirmation:'all',complaint:'all',data:'all'});
   const q=useOperationalDataset();const dataset=q.data??{rows:[],tickets:[]};
   const filtered=filterRows(dataset,filters);const tickets=filterTickets(dataset,filters);const requests=filterRequests(dataset,filters);const metrics={...reportMetrics(filtered,tickets),requests_opened:requests.length};
@@ -55,6 +56,8 @@ function Reports() {
     {badDates&&<p role="alert" className="text-destructive">Tugash sanasi boshlanishdan oldin bo‘lmasin.</p>}{q.isLoading&&<Loader2 className="animate-spin"/>}{q.isError&&<p role="alert" className="text-destructive">{errorMessage(q.error)} <Button onClick={()=>q.refetch()}>Qayta urinish</Button></p>}
     {!badDates&&q.data&&<><div className="grid gap-3 md:grid-cols-3">{rows.map(r=><div key={r.k} className="rounded-lg border bg-card p-4"><p className="font-display text-3xl font-extrabold">{metrics[r.k as keyof typeof metrics]??0}</p><p className="font-semibold">{r.label}</p><p className="mt-1 text-xs text-muted-foreground">{r.k==='disputed'?'Xonadon e’tiroz bildirgan yig‘ish yozuvlari.':r.def}</p></div>)}</div><Section title={`Filtrlangan natijalar — ${filtered.length} reys-xonadon yozuvi`}><OperationalTable rows={filtered} tickets={tickets}/></Section><Section title={`Filtrlangan murojaatlar — ${tickets.length}`}><ul className="divide-y">{tickets.map(t=><li key={t.id} className="py-2 text-sm">OK-{String(t.ticket_number).padStart(6,'0')} · {ticketStatuses[t.status]} · {fmtDateTime(t.created_at)}{t.is_demo?' · DEMO':''}</li>)}</ul></Section></>}
     {!badDates&&q.data&&<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>downloadCsv('olibket-murojaatlar.csv',ticketsCsv(tickets))}><Download/> Murojaatlar CSV</Button><Button variant="outline" onClick={()=>downloadCsv('olibket-sorovlar.csv',requestsCsv(requests))}><Download/> So‘rovlar CSV ({requests.length})</Button></div>}
-    <Section title="Qatnov, masofa va yoqilg‘i taqqoslashi"><p className="mb-4 text-sm text-muted-foreground">Qatnov, masofa va yoqilg‘i taqqoslashlari siz kiritgan qiymatlardan hisoblanadi. Qiymat kiritilmagan ko‘rsatkichlar bo‘sh qoladi; taxmin, o‘lchov va DEMO alohida belgilanadi.</p><EfficiencyPanel/></Section>
+    <Section title="Takroriy qatnovlar tahlili"><RepeatVisits from={filters.from} to={filters.to} onUse={(x)=>{setSeed(x);document.getElementById("iqtisod")?.scrollIntoView({behavior:"smooth"});}}/></Section>
+    <div id="iqtisod"/>
+    <Section title="Qatnov, masofa va yoqilg‘i taqqoslashi"><p className="mb-4 text-sm text-muted-foreground">Qatnov, masofa va yoqilg‘i taqqoslashlari siz kiritgan qiymatlardan hisoblanadi. Qiymat kiritilmagan ko‘rsatkichlar bo‘sh qoladi; taxmin, o‘lchov va DEMO alohida belgilanadi.</p><EfficiencyPanel seed={seed}/></Section>
   </div>;
 }

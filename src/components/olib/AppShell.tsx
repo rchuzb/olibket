@@ -146,7 +146,7 @@ function DispatcherNav({ className, compact = false }: { className?: string; com
   const demoOrg = !!me?.org?.is_demo;
   const raw = (loc.search as Record<string, unknown>)["tab"];
   const tab = loc.pathname === "/dispetcher" ? (typeof raw === "string" ? raw : "bugun") : null;
-  const otherActive = tab === "xarita" || tab === "namoyish" || ["/hisobotlar", "/sozlamalar", "/yoriqnoma", "/boshqaruv", "/biznes-mijozlar"].includes(loc.pathname);
+  const otherActive = tab === "xarita" || tab === "namoyish" || ["/hisobotlar", "/sozlamalar", "/yoriqnoma", "/boshqaruv", "/biznes-mijozlar", "/maxsus-buyurtmalar", "/tariflar", "/mahallalar"].includes(loc.pathname);
   const item = (active: boolean) => cn("rounded-md text-muted-foreground hover:bg-muted", compact ? "px-1 py-1.5 text-center text-xs" : "px-3 py-1.5 text-sm", active && "bg-accent text-accent-foreground font-medium");
   return (
     <nav aria-label="Dispetcher bo‘limlari" className={cn("gap-1", className)}>
@@ -160,7 +160,10 @@ function DispatcherNav({ className, compact = false }: { className?: string; com
           <DropdownMenuItem asChild><Link to="/dispetcher" search={{ tab: "xarita" }}>Xarita</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/hisobotlar">Hisobotlar</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/sozlamalar">Sozlamalar</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/maxsus-buyurtmalar">Maxsus chiqindi buyurtmalari</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/biznes-mijozlar">Biznes mijozlar va shartnomalar</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/tariflar">Tariflar</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/mahallalar">Mahallalar</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/boshqaruv">Boshqaruv (administrator)</Link></DropdownMenuItem>
           {!demoOrg && <DropdownMenuItem asChild><Link to="/dispetcher" search={{ tab: "namoyish" }}>Namoyish</Link></DropdownMenuItem>}
           <DropdownMenuItem asChild><Link to="/yoriqnoma">Namoyish yo‘riqnomasi</Link></DropdownMenuItem>

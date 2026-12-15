@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMe } from "@/lib/auth";
-import { errorMessage, fmtSum } from "@/lib/format";
+import { errorMessage, fmtInt, fmtSum } from "@/lib/format";
 import { localDay } from "@/lib/operations";
 import { householdMonthly, tariffCategories, tariffOn, tonnageCost } from "@/lib/services";
 
@@ -73,7 +73,7 @@ function Tariffs() {
                 return (
                   <tr key={t.id} className="border-b last:border-0 align-top">
                     <td className="p-3 font-medium">{tariffCategories[t.category] ?? t.category}{t.is_demo ? " · DEMO muhit" : ""}<br /><span className={`text-xs font-normal ${active ? "text-primary" : "text-muted-foreground"}`}>{active ? "Amalda" : t.effective_from > today ? "Hali kuchga kirmagan" : "Amalda emas"}</span></td>
-                    <td className="p-3 whitespace-nowrap">{new Intl.NumberFormat("uz-UZ").format(t.amount_uzs)} {t.unit}<br /><span className="text-xs text-muted-foreground">{t.vat_included ? "QQS bilan" : "QQSsiz"}</span></td>
+                    <td className="p-3 whitespace-nowrap">{fmtInt(t.amount_uzs)} {t.unit}<br /><span className="text-xs text-muted-foreground">{t.vat_included ? "QQS bilan" : "QQSsiz"}</span></td>
                     <td className="p-3">{t.region}</td>
                     <td className="p-3">№ {t.decision_number}<br /><span className="text-xs text-muted-foreground">{t.decision_date}</span></td>
                     <td className="p-3 whitespace-nowrap">{t.effective_from} dan{t.effective_to ? ` ${t.effective_to} gacha` : ""}</td>

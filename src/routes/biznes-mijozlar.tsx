@@ -10,6 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { applicationNo, contractStatuses, frequencies, nextContractStatuses, orgTypes, wasteCategories } from "@/lib/business";
+import { ContractPdfButton } from "@/components/olib/ContractPdfButton";
+import { basisFor, contractReady } from "@/lib/contract";
+import { tariffOn } from "@/lib/services";
+import { localDay } from "@/lib/operations";
+import { useMe } from "@/lib/auth";
+import { fmtInt } from "@/lib/format";
 import { errorMessage, fmtDateTime } from "@/lib/format";
 
 export const Route = createFileRoute("/biznes-mijozlar")({
@@ -29,27 +35,31 @@ export const Route = createFileRoute("/biznes-mijozlar")({
 
 function Clients() {
   const qc = useQueryClient();
+  const { me } = useMe();
   const q = useQuery({
     queryKey: ["business-clients"],
     queryFn: async () => {
-      const [accounts, apps] = await Promise.all([
+      const [accounts, apps, tariffs] = await Promise.all([
         supabase.from("business_accounts").select("*").order("created_at", { ascending: false }).limit(200),
         supabase.from("contract_applications").select("*").order("created_at", { ascending: false }).limit(200),
+        supabase.from("tariffs").select("category,amount_uzs,effective_from,effective_to,decision_number,decision_date,region"),
       ]);
       if (accounts.error) throw accounts.error;
       if (apps.error) throw apps.error;
-      return { accounts: accounts.data, apps: apps.data };
+      return { accounts: accounts.data, apps: apps.data, tariffs: tariffs.data ?? [] };
     },
   });
   if (q.isLoading) return <Loader2 className="animate-spin" aria-label="Yuklanmoqda" />;
   if (q.isError || !q.data) return <p role="alert" className="text-destructive">{errorMessage(q.error)} <Button variant="outline" onClick={() => q.refetch()}>Qayta urinish</Button></p>;
-  const { accounts, apps } = q.data;
+  const { accounts, apps, tariffs } = q.data;
+  const today = localDay(new Date().toISOString());
+  const legal = tariffOn(tariffs, "legal_entity_tonne", today);
   const byId = new Map(accounts.map((a) => [a.id, a]));
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-extrabold">Biznes mijozlar va shartnomalar</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Ma’lumot uchun: Jizzax viloyati kengashining VII-29-144-3-0-K/26-sonli qarorida yuridik shaxslar uchun 140 000 so‘m/tonna (QQSsiz) ko‘rsatilgan. Boshqa hududlarga avtomatik qo‘llanmaydi; tarifni har bir shartnoma uchun o‘zingiz kiriting.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{legal ? `Ma’lumot uchun: yuridik shaxslar tarifi ${fmtInt(legal.amount_uzs)} so‘m/tonna (QQSsiz), ${legal.region}, qaror № ${legal.decision_number}, ${legal.effective_from} dan amalda.` : "Amaldagi yuridik shaxslar tarifi kiritilmagan."} Boshqa hududlarga avtomatik qo‘llanmaydi; tarifni har bir loyiha uchun tasdiqlang. Tariflar — «Boshqa → Tariflar».</p>
       </div>
       <Section title={`Shartnoma arizalari — ${apps.length}`}>
         {apps.length === 0 ? <p className="text-sm text-muted-foreground">Arizalar yo‘q.</p> : (
@@ -67,7 +77,8 @@ function Clients() {
                   {a.staff_note && <p className="mt-1 text-sm">Oxirgi izoh: {a.staff_note}</p>}
                   {a.tariff_uzs_per_tonne !== null && <p className="mt-1 text-sm">Tarif: {a.tariff_uzs_per_tonne.toLocaleString("uz-UZ")} so‘m/tonna · {a.start_date} · {a.duration_months} oy</p>}
                   {a.signing_record && <p className="mt-1 text-sm">Imzolash qaydi: {a.signing_record}</p>}
-                  <Review key={a.status} id={a.id} status={a.status} onDone={() => qc.invalidateQueries({ queryKey: ["business-clients"] })} />
+                  {b && contractReady(a) && <div className="mt-2"><ContractPdfButton input={{ provider: { name: me?.org?.name ?? "Xizmat ko‘rsatuvchi", is_demo: !!me?.org?.is_demo }, business: b, application: a, tariffBasis: basisFor(tariffs, a.tariff_uzs_per_tonne), generatedOn: today }} /></div>}
+                  <Review key={a.status} id={a.id} status={a.status} defaultTariff={legal?.amount_uzs ?? null} onDone={() => qc.invalidateQueries({ queryKey: ["business-clients"] })} />
                 </li>
               );
             })}
@@ -91,11 +102,11 @@ function Clients() {
   );
 }
 
-function Review({ id, status, onDone }: { id: string; status: string; onDone: () => void }) {
+function Review({ id, status, onDone, defaultTariff }: { id: string; status: string; onDone: () => void; defaultTariff: number | null }) {
   const options = nextContractStatuses[status] ?? [];
   const [next, setNext] = useState(options[0] ?? "");
   const [note, setNote] = useState("");
-  const [tariff, setTariff] = useState("");
+  const [tariff, setTariff] = useState(defaultTariff?.toString() ?? "");
   const [start, setStart] = useState("");
   const [months, setMonths] = useState("12");
   const save = useMutation({

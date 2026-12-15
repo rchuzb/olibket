@@ -61,6 +61,6 @@ use the editor.
 - Remote MCP uses managed OAuth with client-claim verification and caller-scoped reads in src/lib/mcp; keep transport routes SDK-generated. Why: assistants cannot bypass account permissions or silently mutate operations.
 - Consent uses the staff sign-in page (/kirish) with a canonical local next path; browser tools stay on their owning screens with static-name telemetry. Why: authorization survives login and page-local tools cannot outlive visible permissions.
 - Sitemap URLs derive from required staticData.sitemap route decisions; exclude account and operational pages and omit invented lastmod dates. Why: only public content belongs in search discovery.
-- Every table has organization_id (default current_org()) and a RESTRICTIVE org policy; definer functions are owned by olib_definer so RLS applies inside them. End each migration defining one with SELECT public._reown_definers(); its exclusion list keeps policy helpers postgres-owned. Why: one tenant boundary.
 - Public demo: server fn creates a throwaway user in a 12-hour synthetic org; demo role is display-only. Why: no shared credentials.
 - planDay (src/lib/copilot.ts) proposes; save_daily_plan/_trip_check re-validate. Trips are household sets (route_households). Why: split streets safely.
+- More rules: src/lib/AGENTS.md, drizzle/AGENTS.md. Why: size budget.

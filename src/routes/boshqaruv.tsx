@@ -84,6 +84,9 @@ function Admin() {
           <Button asChild variant="outline"><Link to="/ai-dispetcher" search={{ view: "fleet" }}>Transport sig‘imi</Link></Button>
           <Button asChild variant="outline"><Link to="/ai-dispetcher" search={{ view: "estimates" }}>Og‘irlik taxminlari</Link></Button>
           <Button asChild variant="outline"><Link to="/hisobotlar">Hisobotlar</Link></Button>
+          <Button asChild variant="outline"><Link to="/tariflar">Tariflar</Link></Button>
+          <Button asChild variant="outline"><Link to="/mahallalar">Mahallalar va transport biriktiruvi</Link></Button>
+          <Button asChild variant="outline"><Link to="/maxsus-buyurtmalar">Maxsus chiqindi buyurtmalari</Link></Button>
         </div>
       </Section>
       <Section title="Tashqi ulanishlar">

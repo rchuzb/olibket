@@ -63,16 +63,18 @@ Open (needs decisions/integrations): organization (multi-tenant) isolation, staf
 - [x] P1 (part) Business registration, contract applications and staff review up to draft/signing record
 - [x] Browser walkthrough of the above in demo; 115 tests
 - [ ] P0 rest: later trips of a broken vehicle are not auto-reassigned; downtime report; Burilish report export review
-- [ ] P1: special waste orders (photos, quotes), contract PDF, regional tariffs table and calculators, mahalla hierarchy, fleet statuses and maintenance, repeated-trip module
+- [ ] P1 rest: fleet maintenance history
 - [ ] P2: staff invitations and organisation onboarding UI, tool-calling assistant, automation modes, GPS, offline queue, OSRM, Telegram/SMS, E-IMZO, payments
 - [ ] Section 21 navigation redesign; notification categories
 
 ## Remaining requirements (15 Dec 2026, second brief)
-- [ ] Special waste orders (photos, quote, acceptance, compatible vehicle, tracking)
-- [ ] Contract PDF drafts
-- [ ] Regional tariffs (effective 15 May 2026, owner-confirmed)
-- [ ] Mahallas and vehicle-to-mahalla assignments
-- [ ] Repeated-trip records linked to efficiency reports
-- [ ] Assistant with authorised tools
-- [ ] Unify planners (redirect oversized streets to the daily plan)
-- [ ] Security review, tests, browser run, README, publish
+- [x] Special waste orders: photos, quote, accept/decline, compatible vehicle, driver execution, tracking (browser-run in demo)
+- [x] Contract PDF drafts for staff and business (downloaded and page-checked)
+- [x] Regional tariffs, effective 15 May 2026 (owner-confirmed), calculators, source-document upload (upload itself not browser-run)
+- [x] Mahallas and vehicle-to-mahalla assignments (not yet a planning constraint)
+- [x] Repeated-trip records linked to the economic calculator
+- [x] Assistant with seven read-only tools and approval links
+- [x] Older planner hands oversized streets to the daily plan
+- [x] README rewritten; 131+ tests; 16-step browser walkthrough across five roles and a second visitor
+- [ ] Daily plan: use mahalla assignments, special orders and business pickups
+- [ ] Remove files of expired demo environments

@@ -11,7 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { applicationNo, contractStatuses, frequencies, orgTypes, validStir, wasteCategories } from "@/lib/business";
-import { errorMessage, fmtDateTime } from "@/lib/format";
+import { errorMessage, fmtDateTime, fmtSum } from "@/lib/format";
+import { SpecialOrders } from "@/components/olib/SpecialOrders";
+import { ContractPdfButton } from "@/components/olib/ContractPdfButton";
+import { basisFor, contractReady, type ContractInput } from "@/lib/contract";
+import { tariffOn } from "@/lib/services";
+import { localDay } from "@/lib/operations";
+import { useMe } from "@/lib/auth";
 
 export const Route = createFileRoute("/biznes")({
   staticData: { sitemap: false },
@@ -38,16 +44,19 @@ function Business({ uid }: { uid: string }) {
     queryFn: async () => {
       const account = await supabase.from("business_accounts").select("*").eq("owner_user_id", uid).maybeSingle();
       if (account.error) throw account.error;
-      if (!account.data) return { account: null, applications: [] };
+      const tariffs = await supabase.from("tariffs").select("category,amount_uzs,effective_from,effective_to,decision_number,decision_date,region");
+      if (!account.data) return { account: null, applications: [], tariffs: tariffs.data ?? [] };
       const apps = await supabase.from("contract_applications").select("*").eq("business_id", account.data.id).order("created_at", { ascending: false });
       if (apps.error) throw apps.error;
-      return { account: account.data, applications: apps.data };
+      return { account: account.data, applications: apps.data, tariffs: tariffs.data ?? [] };
     },
   });
   const [editing, setEditing] = useState(false);
+  const { me } = useMe();
   if (q.isLoading) return <Loader2 className="animate-spin" aria-label="Yuklanmoqda" />;
   if (q.isError || !q.data) return <p role="alert" className="text-destructive">{errorMessage(q.error)} <Button variant="outline" onClick={() => q.refetch()}>Qayta urinish</Button></p>;
-  const { account, applications } = q.data;
+  const { account, applications, tariffs } = q.data;
+  const legal = tariffOn(tariffs, "legal_entity_tonne", localDay(new Date().toISOString()));
   const refresh = () => qc.invalidateQueries({ queryKey: ["business", uid] });
   return (
     <div className="space-y-6">
@@ -74,11 +83,15 @@ function Business({ uid }: { uid: string }) {
           </Section>
           <Section title="Yangi shartnoma arizasi">
             <ApplicationForm defaultAddress={account.service_address} defaultFrequency={account.frequency} onDone={refresh} />
+            {legal && <p className="mt-3 text-xs text-muted-foreground">Ma’lumot uchun: yuridik shaxslar tarifi {fmtSum(legal.amount_uzs)} / tonna (QQSsiz), {legal.region}, qaror № {legal.decision_number} ({legal.decision_date}), {legal.effective_from} dan amalda. Shartnomadagi yakuniy tarifni xizmat ko‘rsatuvchi belgilaydi.</p>}
           </Section>
           <Section title={`Shartnoma arizalari — ${applications.length}`}>
             {applications.length === 0 ? <p className="text-sm text-muted-foreground">Hali ariza yuborilmagan.</p> : (
-              <ul className="space-y-3">{applications.map((a) => <ApplicationCard key={a.id} a={a} onDone={refresh} />)}</ul>
+              <ul className="space-y-3">{applications.map((a) => <ApplicationCard key={a.id} a={a} onDone={refresh} pdf={contractReady(a) ? { provider: { name: me?.org?.name ?? "Xizmat ko‘rsatuvchi", is_demo: !!me?.org?.is_demo }, business: account, application: a, tariffBasis: basisFor(tariffs, a.tariff_uzs_per_tonne), generatedOn: localDay(new Date().toISOString()) } : null} />)}</ul>
             )}
+          </Section>
+          <Section title="Qurilish va yirik chiqindi buyurtmasi">
+            <SpecialOrders uid={uid} kind="business" defaultAddress={account.service_address} />
           </Section>
         </>
       )}
@@ -156,7 +169,7 @@ function ApplicationForm({ defaultAddress, defaultFrequency, onDone, fix }: { de
 }
 
 type Application = { id: string; application_number: number; status: string; waste_category: string; frequency: string; est_weight_kg: number; service_address: string; note: string | null; staff_note: string | null; tariff_uzs_per_tonne: number | null; start_date: string | null; duration_months: number | null; created_at: string; updated_at: string; is_demo: boolean };
-function ApplicationCard({ a, onDone }: { a: Application; onDone: () => void }) {
+function ApplicationCard({ a, onDone, pdf }: { a: Application; onDone: () => void; pdf: ContractInput | null }) {
   const [reason, setReason] = useState("");
   const cancel = useMutation({
     mutationFn: async () => {
@@ -182,6 +195,7 @@ function ApplicationCard({ a, onDone }: { a: Application; onDone: () => void }) 
           {a.status !== "active" && " Loyiha imzolangan shartnoma emas; yuridik kuchga vakolatli imzolashdan keyin kiradi."}
         </p>
       )}
+      {pdf && <div className="mt-3"><ContractPdfButton input={pdf} /></div>}
       {a.status === "needs_fix" && (
         <div className="mt-3 border-t pt-3"><ApplicationForm defaultAddress={a.service_address} defaultFrequency={a.frequency} onDone={onDone} fix={a} /></div>
       )}
